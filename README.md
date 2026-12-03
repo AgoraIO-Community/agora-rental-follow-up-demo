@@ -23,6 +23,7 @@ Explore fictional Austin rentals, compare housing preferences and walk through a
 - Compare three fictional Austin rentals using only configured facts.
 - Choose a future demo viewing and explicitly confirm an unsaved simulation.
 - Revise requirements or decline follow-up without pressure.
+- **Feedback:** after a call, tell us how it went and what you want to build. If the demo is not your use case, choose **Don't see your use case?** under the start button. For a self-hosted demo, configure delivery in `lib/submit-feedback.ts` to collect responses.
 
 ## Tech Stack
 
