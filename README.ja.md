@@ -6,9 +6,9 @@
 
 架空の Austin の賃貸物件について、地域・月額予算・間取り・入居希望を相談し、内見を模擬確認します。
 
-**[オンラインデモを試す →](https://agora-rental-follow-up-demo.vercel.app/)**
+**[オンラインデモを試す →](https://agora-rental-follow-up-demo.vercel.app/?utm_source=github&utm_medium=referral&utm_campaign=recipes_top10&utm_content=readme_live_demo_v1)**
 
-**[Explore more voice AI demos on Agora Recipes →](https://recipes.agora.io/)**
+**[Explore more voice AI demos on Agora Recipes →](https://recipes.agora.io/topics/popular-use-cases?utm_source=github&utm_medium=referral&utm_campaign=recipes_top10&utm_content=readme_topics_v1#recipes)**
 
 [![Agora](https://img.shields.io/badge/Voice_AI-Agora-099DFD)](https://www.agora.io/en/products/conversational-ai-engine/)
 [![Next.js](https://img.shields.io/badge/Next.js-black?logo=nextdotjs&logoColor=white)](https://nextjs.org/docs)
