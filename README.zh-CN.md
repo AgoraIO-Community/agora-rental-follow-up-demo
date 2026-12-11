@@ -178,3 +178,7 @@ I am looking for a two-bedroom rental in Austin under USD 2,000 per month. Can w
 - **[Recipes](https://recipes.agora.io/)：** 探索更多 Agora 演示与集成。
 - **[Docs](https://docs.agora.io/en/ai)：** 学习构建和扩展语音 Agent。
 - **[Console](https://console.agora.io/)：** 创建项目，管理凭据和用量。
+
+## 下一版本开发计划
+
+请参阅[房地产演示开发计划](docs/REAL-ESTATE-BUILD-PLAN.md)，了解基于 Repliers 示例数据的房产搜索，以及动态房产卡片、详情、对比和收藏列表。上述功能仍处于规划阶段，当前应用尚未实现。

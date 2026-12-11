@@ -163,3 +163,7 @@ Licensed under the [MIT License](LICENSE). Retain the [third-party notices](THIR
 - **[Recipes](https://recipes.agora.io/):** Explore more Agora demos and integrations.
 - **[Docs](https://docs.agora.io/en/ai):** Learn how to build and extend voice agents.
 - **[Console](https://console.agora.io/):** Create projects and manage credentials and usage.
+
+## Next-version development plan
+
+See the [Real Estate development plan](docs/REAL-ESTATE-BUILD-PLAN.md) for Repliers sample property search and dynamic cards, details, comparison and shortlist views. These features are planned; the current application has not implemented them.
