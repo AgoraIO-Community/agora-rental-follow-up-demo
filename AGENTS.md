@@ -42,7 +42,7 @@ Use Node.js 24 from .nvmrc and pnpm 9.15.9. Install with pnpm install --frozen-l
 - Remap the toolkit local uid=0 sentinel; keep interrupted turns. Preserve deliberate transcript history reading and restore following across hide/show only when it was previously active.
 - lib/agent-config.ts owns instructions and greeting; lib/prompt-context.ts owns concise conversation rules and business-local date/calendar context where present. lib/runtime-profile.ts owns non-secret provider defaults.
 - lib/scenario-knowledge.ts supplies static public prompt reference; it is not a live customer, stock or booking service.
-- HomeBoard and /api/homes share validated click and voice operations. Keep credentials on the server and use RTM for refresh signals. The active session requires one Node process.
+- HomeBoard and /api/homes share validated click and voice operations. Keep credentials on the server and use RTM for refresh signals. Use memory for single-process local development and REDIS_URL for Vercel or multiple instances.
 - NEXT_PUBLIC_AGORA_APP_ID is public and required at build/runtime. Keep NEXT_AGORA_APP_CERTIFICATE and optional vendor keys server-only. Never log, commit or screenshot credentials.
 - Sample token/start/stop endpoints are not production login or abuse controls. Provider retention is external to this source. Keep missing measurements unknown and Inspector outcomes manual.
 - Keep Inspector, Build, adopted UIkit source, source licenses and Docker support.

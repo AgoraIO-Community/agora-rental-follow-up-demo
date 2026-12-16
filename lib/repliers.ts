@@ -1,5 +1,7 @@
 import { citiesFor, stateFor, parseArea } from './markets';
 import type { Home } from './homes';
+import { createHash } from 'node:crypto';
+import { homeRedis, unavailable } from './home-redis';
 
 type Filters = { area: string; maxPrice: number; beds: number };
 function record(value: unknown): Record<string, unknown> {
@@ -74,16 +76,40 @@ function home(row: unknown, filters: Filters): Home | undefined {
   };
 }
 
-// The Preview key permits one request per second. This gate is process-local.
+// Keep responses local, but pace outbound requests across instances using the same key.
 const cache = new Map<string, { expires: number; homes: Promise<Home[]> }>();
 let nextRequest = 0;
 export class SearchBusyError extends Error {
-  readonly retryAfterMs = Math.max(0, nextRequest - Date.now());
-  constructor() {
+  constructor(readonly retryAfterMs = Math.max(0, nextRequest - Date.now())) {
     super('Sample search is busy. Please retry shortly.');
   }
 }
+async function pace(key: string, cooldown = 0) {
+  const redis = homeRedis();
+  if (!redis) return;
+  const gate = 'rental-follow-up:repliers:' + createHash('sha256').update(key).digest('hex');
+  const wait = await redis
+    .eval(
+      `
+    local ttl = redis.call('PTTL', KEYS[1])
+    local cooldown = tonumber(ARGV[1])
+    if cooldown > 0 then
+      if ttl < cooldown then redis.call('SET', KEYS[1], 1, 'PX', cooldown) end
+      return 0
+    end
+    if ttl > 0 then return ttl end
+    redis.call('SET', KEYS[1], 1, 'PX', 1000)
+    return 0
+  `,
+      1,
+      gate,
+      cooldown,
+    )
+    .catch(unavailable);
+  if (Number(wait) > 0) throw new SearchBusyError(Number(wait));
+}
 async function load(url: string, key: string, filters: Filters) {
+  await pace(key);
   const response = await fetch(url, {
     headers: { 'REPLIERS-API-KEY': key, Accept: 'application/json' },
     signal: AbortSignal.timeout(4500),
@@ -99,6 +125,7 @@ async function load(url: string, key: string, filters: Filters) {
       nextRequest,
       seconds ? Date.now() + seconds * 1000 : Date.parse(retry || '') || Date.now() + 1000,
     );
+    await pace(key, nextRequest - Date.now());
     throw new SearchBusyError();
   }
   if (!response.ok) throw new Error('Property search failed. Check sample access and retry.');

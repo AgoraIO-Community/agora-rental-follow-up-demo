@@ -1,8 +1,15 @@
 import { markets } from './markets';
 import type { LlmTool } from 'agora-agents';
 
+export function toolOrigin() {
+  const configured = process.env.AGENT_TOOL_SERVER_URL?.trim();
+  if (configured) return configured;
+  if (process.env.VERCEL_ENV === 'preview' && process.env.VERCEL_URL)
+    return 'https://' + process.env.VERCEL_URL;
+}
+
 export function getScenarioTools(key?: string, voice?: string): LlmTool[] {
-  const origin = process.env.AGENT_TOOL_SERVER_URL?.trim();
+  const origin = toolOrigin();
   if (!origin || !voice || !key) return [];
   const url = new URL(origin);
   if (url.protocol !== 'https:' || url.origin + '/' !== url.href)

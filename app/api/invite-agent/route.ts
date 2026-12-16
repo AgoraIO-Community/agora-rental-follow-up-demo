@@ -1,4 +1,6 @@
-import { bind, callbackLine, sessionFor } from '@/lib/home-session';
+import { bind, callbackLine } from '@/lib/home-session';
+import { updateHome } from '@/lib/home-store';
+import { StoreUnavailable } from '@/lib/home-redis';
 import { callWindowMs } from '@/lib/homes';
 import { randomInt } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
@@ -48,11 +50,15 @@ export async function POST(request: NextRequest) {
     // area: change to Area.EU or Area.AP for European or Asia-Pacific deployments.
     const scenario = getScenarioConfig();
     const key = body.homeKey;
-    const home = key ? sessionFor(key) : undefined;
-    if (key && !home) return NextResponse.json({error:'Refresh your search.'},{status:410});
-    if (home && home.expires - Date.now() < callWindowMs)
+    const home = key ? await updateHome(key, (session) => {
+      if (session.expires - Date.now() < callWindowMs) return null;
+      const tools = getScenarioTools(key, bind(session, channel_name));
+      return { board: session.board, follow: session.follow, tools };
+    }) : undefined;
+    if (key && home === undefined) return NextResponse.json({error:'Refresh your search.'},{status:410});
+    if (home === null)
       return NextResponse.json({ error: 'This search expires soon. Start a new search.' }, { status: 410 });
-    const scenarioTools = home ? getScenarioTools(key,bind(home, channel_name)) : [];
+    const scenarioTools = home?.tools ?? [];
     const initialSearch = home && scenarioTools.length ? {
       revision: home.board.revision,
       filters: home.board.filters,
@@ -193,6 +199,8 @@ export async function POST(request: NextRequest) {
       state: 'RUNNING',
     } as AgentResponse);
   } catch (error) {
+    if (error instanceof StoreUnavailable)
+      return NextResponse.json({ error: error.message }, { status: 503 });
     console.error('Error starting conversation:', error);
     return NextResponse.json(
       {

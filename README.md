@@ -18,6 +18,8 @@ Ask “Show three-bedroom South Bay homes under $200,000.” On the follow-up sa
 
 ## Deployment and FAQ
 
-Run one Node process with `pnpm build` and `pnpm start`. Run `pnpm verify` with credentials configured. The browser stores a signed, readable snapshot for up to seven days. Without a stable certificate a server restart invalidates it. Use only sample data. No real bookings, phone calls or CRM writes occur. Multi-instance deployments need shared state.
+Run `pnpm build` and `pnpm start`. A single local process can use memory. For Vercel or multiple instances, set the server-only `REDIS_URL` and the same Agora certificate on each instance. Set `AGENT_TOOL_SERVER_URL` to the production HTTPS origin in Production. Preview defaults to its own HTTPS deployment URL, which must allow Agora callbacks.
+
+Run `pnpm verify` with credentials configured. The browser stores a signed, readable snapshot for up to seven days. Without a stable certificate a server restart invalidates it. Use only sample data. No real bookings, phone calls or CRM writes occur.
 
 [Recipe and callback CSV](RECIPE.md) · [Architecture](ARCHITECTURE.md) · [MIT License](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)

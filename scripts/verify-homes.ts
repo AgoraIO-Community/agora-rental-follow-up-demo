@@ -194,6 +194,9 @@ async function verifyTimeBoundaries() {
 }
 
 async function verify() {
+  delete process.env.REDIS_URL;
+  delete process.env.VERCEL_ENV;
+  delete process.env.VERCEL;
   delete process.env.REPLIERS_API_KEY;
   await verifyVoiceConsent();
   await verifySelections();

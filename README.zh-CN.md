@@ -8,7 +8,9 @@
 
 语音需要启用 Agora Conversational AI 和 RTM，并设置 NEXT_PUBLIC_AGORA_APP_ID 和 NEXT_AGORA_APP_CERTIFICATE。将 AGENT_TOOL_SERVER_URL 设置为同一服务器的公开 HTTPS 来源（例如运行 `ngrok http 3000`），然后重启。如果未设置该地址，语音只提供一般建议。可选 REPLIERS_API_KEY 支持样例搜索，覆盖范围可能变化。证书和密钥仅限服务端使用。
 
-每次通话最长10分钟。浏览器保存已签名、可读取的示例记录，最长7天。未配置固定证书时，服务重启会使记录失效。不会实际预约、拨号或写入 CRM。用 `pnpm verify` 验证，运行 `pnpm build` 和 `pnpm start` 部署单进程服务。多实例部署需要共享状态。
+每次通话最长10分钟。浏览器保存已签名、可读取的示例记录，最长7天。未配置固定证书时，服务重启会使记录失效。不会实际预约、拨号或写入 CRM。用 `pnpm verify` 验证，运行 `pnpm build` 和 `pnpm start` 部署。
+
+本地单进程可使用内存。Vercel 和多实例部署需在服务端配置 `REDIS_URL`，各实例使用相同的 Agora 证书。Production 的 `AGENT_TOOL_SERVER_URL` 填生产环境 HTTPS 来源，Preview 默认使用自身部署地址，需允许 Agora 回调。
 
 删除最后一条收藏或取消最后一次预约后，点击 Save for follow-up 更新已保存的记录。七天有效期内，剩余时间至少为 11 分钟时可以开始新通话。
 

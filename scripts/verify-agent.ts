@@ -44,6 +44,9 @@ function verifyTranscript() {
 }
 
 async function main() {
+  delete process.env.REDIS_URL;
+  delete process.env.VERCEL_ENV;
+  delete process.env.VERCEL;
   verifyTranscript();
   const config = getScenarioConfig();
   assert.equal(getScenarioPresentation().id, config.id);

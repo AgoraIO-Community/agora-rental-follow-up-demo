@@ -14,7 +14,7 @@ type Search = {
   expires: number;
   follow: boolean;
 };
-type Session = Search & {
+export type Session = Search & {
   activeUntil?: number;
   voiceUntil?: number;
   voice?: string;
@@ -63,6 +63,12 @@ export function start(saved?: string) {
   for (const [id, s] of sessions)
     if (s.expires <= now || (s.activeUntil ?? 0) <= now) sessions.delete(id);
   if (sessions.size >= 500) throw Error('Demo capacity reached.');
+  const active = createSession(saved);
+  sessions.set(active.key, active.session);
+  return active;
+}
+export function createSession(saved?: string) {
+  const now = Date.now();
   const external = Boolean(process.env.REPLIERS_API_KEY?.trim());
   const session: Session = saved
     ? restore(saved)
@@ -94,7 +100,6 @@ export function start(saved?: string) {
   }
   const key = randomUUID();
   touch(session);
-  sessions.set(key, session);
   return { key, session };
 }
 export function sessionFor(key: string) {
@@ -248,6 +253,7 @@ export async function run(
   session: Session,
   input: Command,
   source: 'browser' | 'voice' = 'browser',
+  waitForReply?: () => Promise<void>,
 ) {
   const b = session.board;
   const { action, id, revision } = input;
@@ -268,13 +274,16 @@ export async function run(
     !recap.notify
   ) {
     const voice = session.voice;
-    await new Promise<void>((resolve) => {
-      const timeout = setTimeout(resolve, 1800);
-      recap.notify = () => {
-        clearTimeout(timeout);
-        resolve();
-      };
-    });
+    if (waitForReply) await waitForReply();
+    else {
+      await new Promise<void>((resolve) => {
+        const timeout = setTimeout(resolve, 1800);
+        recap.notify = () => {
+          clearTimeout(timeout);
+          resolve();
+        };
+      });
+    }
     if (!voice || session.voice !== voice || (session.voiceUntil ?? 0) <= Date.now())
       throw Error('Voice session expired.');
   }

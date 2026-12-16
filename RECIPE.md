@@ -100,4 +100,6 @@ Review each batch before submission, reuse the batch ID for the identical reques
 
 ## 8. Deployment & Validation
 
-Run one persistent Node process for active sessions. Multi-instance deployments require shared state and provider rate control. Add authentication and usage limits before public deployment. Run `pnpm verify` with configured credentials. Exercise a zero-result follow-up, changed budget, repeated confirmation, a conflicting tour and reset. Confirm the screen and the assistant agree. Verify real audio, sample provider coverage and phone delivery separately.
+Single-process local demos can use memory. Set server-only `REDIS_URL` and a consistent `NEXT_AGORA_APP_CERTIFICATE` for Vercel or multiple instances. Use `rediss://` for a hosted TLS endpoint. On Vercel set `AGENT_TOOL_SERVER_URL` to your HTTPS origin in Production. Preview falls back to `https://` plus `VERCEL_URL`. Allow Agora to reach the tool endpoint.
+
+Add authentication and usage limits before public deployment. Run `pnpm verify` with configured credentials. With a disposable local Redis, run `TEST_REDIS_URL=redis://127.0.0.1:6379 pnpm run test:redis` for the two-process test with simulated Agora calls. Exercise a zero-result follow-up, changed budget, repeated confirmation, a conflicting tour and reset. Confirm the screen and the assistant agree. Verify real audio, sample provider coverage and phone delivery separately.

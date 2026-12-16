@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import { searchRepliers } from '../lib/repliers';
 
 async function verify() {
+  delete process.env.REDIS_URL;
+  delete process.env.VERCEL_ENV;
+  delete process.env.VERCEL;
   const original = { fetch, now: Date.now, key: process.env.REPLIERS_API_KEY };
   const filters = { area: 'Santa Clara', maxPrice: 0, beds: 0 };
   const address = {
