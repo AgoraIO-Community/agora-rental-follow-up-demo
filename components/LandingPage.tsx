@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useRef, Suspense, useEffect, useCallback } from 'react';
+import { useHomes, HomeBoard, HomeModes } from './HomeBoard';
 import dynamic from 'next/dynamic';
 import { FeedbackDrawer, PostCallFeedback } from './DemoFeedback';
 import { ScenarioIdentity } from './ScenarioIdentity';
@@ -23,9 +24,7 @@ import { ScenarioInspector } from './ScenarioInspector';
 import { ConversationPanel } from './agent-ui/conversation-panel';
 import { ErrorBoundary } from './ErrorBoundary';
 import { LoadingSkeleton } from './LoadingSkeleton';
-import {
-  QuickstartPreCallCard,
-} from './QuickstartPreCallCard';
+import { QuickstartPreCallCard } from './QuickstartPreCallCard';
 import { ConversationWorkspace } from './ConversationWorkspace';
 
 // Dynamically import the ConversationComponent with ssr disabled
@@ -38,30 +37,19 @@ const ConversationComponent = dynamic(() => import('./ConversationComponent'), {
 // the RTC join succeeds, so this wrapper only needs to provide the RTC client.
 const AgoraProvider = dynamic(
   async () => {
-    const { AgoraRTCProvider, default: AgoraRTC } =
-      await import('agora-rtc-react');
+    const { AgoraRTCProvider, default: AgoraRTC } = await import('agora-rtc-react');
     return {
-      default: function AgoraProviders({
-        children,
-      }: {
-        children: React.ReactNode;
-      }) {
+      default: function AgoraProviders({ children }: { children: React.ReactNode }) {
         // useRef persists across StrictMode's simulated unmount/remount, so only
         // one RTC client is ever created per session (useMemo creates two in StrictMode).
-        const clientRef = useRef<ReturnType<
-          typeof AgoraRTC.createClient
-        > | null>(null);
+        const clientRef = useRef<ReturnType<typeof AgoraRTC.createClient> | null>(null);
         if (!clientRef.current) {
           clientRef.current = AgoraRTC.createClient({
             mode: 'rtc',
             codec: 'vp8',
           });
         }
-        return (
-          <AgoraRTCProvider client={clientRef.current}>
-            {children}
-          </AgoraRTCProvider>
-        );
+        return <AgoraRTCProvider client={clientRef.current}>{children}</AgoraRTCProvider>;
       },
     };
   },
@@ -77,8 +65,7 @@ export default function LandingPage() {
     state: 'idle',
     micEnabled: false,
   });
-  const [inspection, setInspection] =
-    useState<InspectionSnapshot>(EMPTY_INSPECTION);
+  const [inspection, setInspection] = useState<InspectionSnapshot>(EMPTY_INSPECTION);
   const [feedbackPlacement, setFeedbackPlacement] = useState<'pre_call' | 'header' | null>(null);
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const [buildOpen, setBuildOpen] = useState(false);
@@ -115,6 +102,9 @@ export default function LandingPage() {
   const [sessionTimeRemaining, setSessionTimeRemaining] = useState(SESSION_LIMIT_MS / 1000);
   const stopInFlight = useRef(false);
 
+  const homes = useHomes(rtmClient, agoraData?.channel);
+  const { finish } = homes;
+  const locked = isLoading || showConversation || ending;
   const handleStartConversation = async () => {
     if (isLoading || showConversation) return;
     setIsLoading(true);
@@ -139,9 +129,7 @@ export default function LandingPage() {
       // console.log('Agora token response: uid =', responseData.uid, 'channel =', responseData.channel);
 
       if (!agoraResponse.ok) {
-        throw new Error(
-          `Failed to generate Agora token: ${JSON.stringify(responseData)}`,
-        );
+        throw new Error(`Failed to generate Agora token: ${JSON.stringify(responseData)}`);
       }
 
       // 2. Run agent invite and RTM setup in parallel — both only need the token response.
@@ -154,6 +142,7 @@ export default function LandingPage() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             requester_id: responseData.uid,
+            homeKey: homes.key.current,
             channel_name: responseData.channel,
           } as ClientStartRequest),
         })
@@ -211,9 +200,7 @@ export default function LandingPage() {
           },
         ],
       }));
-      setError(
-        'Could not connect to ' + scenario.name + '. Please try again.',
-      );
+      setError('Could not connect to ' + scenario.name + '. Please try again.');
       console.error('Error starting conversation:', err);
     } finally {
       setIsLoading(false);
@@ -234,14 +221,9 @@ export default function LandingPage() {
         // Both are fetched in parallel to stay within the token-expiry grace-period window.
         const [rtcResponse, rtmResponse] = await Promise.all([
           fetch(`/api/generate-agora-token?channel=${channel}&uid=${uid}`),
-          fetch(
-            `/api/generate-agora-token?channel=${channel}&uid=${agoraData.uid}`,
-          ),
+          fetch(`/api/generate-agora-token?channel=${channel}&uid=${agoraData.uid}`),
         ]);
-        const [rtcData, rtmData] = await Promise.all([
-          rtcResponse.json(),
-          rtmResponse.json(),
-        ]);
+        const [rtcData, rtmData] = await Promise.all([rtcResponse.json(), rtmResponse.json()]);
 
         if (!rtcResponse.ok || !rtmResponse.ok) {
           throw new Error('Failed to generate renewal tokens');
@@ -272,12 +254,9 @@ export default function LandingPage() {
           body: JSON.stringify({ agent_id: agoraData.agentId }),
         });
         const result = await response.json();
-        if (!response.ok || result.success !== true)
-          throw new Error('Agent stop failed');
+        if (!response.ok || result.success !== true) throw new Error('Agent stop failed');
       }
-      await rtmClient
-        ?.logout()
-        .catch((err) => console.error('RTM logout error:', err));
+      await rtmClient?.logout().catch((err) => console.error('RTM logout error:', err));
       setRtmClient(null);
       setAgoraData(null);
       setShowConversation(false);
@@ -300,20 +279,18 @@ export default function LandingPage() {
         ].slice(-100),
       }));
       setEndedByTimeout(
-        agoraData?.startedAt != null &&
-          Date.now() >= agoraData.startedAt + SESSION_LIMIT_MS,
+        agoraData?.startedAt != null && Date.now() >= agoraData.startedAt + SESSION_LIMIT_MS,
       );
+      if (agoraData?.agentId) await finish();
       setEnded(true);
     } catch (err) {
       console.error('Error ending voice session:', err);
-      setError(
-        'Could not end the conversation. Your session is still open. Try ending it again.',
-      );
+      setError('Could not end the conversation. Your session is still open. Try ending it again.');
     } finally {
       stopInFlight.current = false;
       setEnding(false);
     }
-  }, [agoraData, rtmClient]);
+  }, [agoraData, rtmClient, finish]);
 
   useEffect(() => {
     if (!showConversation || agoraData?.startedAt == null) return;
@@ -350,122 +327,150 @@ export default function LandingPage() {
         />
         <ScenarioFaq />
       </Dialog>
-      <Dialog open={feedbackPlacement !== null} onOpenChange={open => { if (!open) setFeedbackPlacement(null); }}>
-        {feedbackPlacement ? <FeedbackDrawer placement={feedbackPlacement} hadSession={ended || showConversation} /> : null}
-      </Dialog>
-      <ConversationWorkspace
-        scenario={scenario}
-        activity={
-          agentJoinError
-            ? { state: 'error', micEnabled: activity.micEnabled }
-            : activity
-        }
-        inspection={inspection}
+      <Dialog
+        open={feedbackPlacement !== null}
+        onOpenChange={(open) => {
+          if (!open) setFeedbackPlacement(null);
+        }}
       >
-        {ended ? (
-          <section className="demo-session demo-session-ended">
-            <div className="demo-session-heading">
-              <div>
-                <h2>Session ended.</h2>
-                {endedByTimeout && (
-                  <p className="demo-note" role="status">
-                    Your 10-minute session has ended. Start again to continue.
-                  </p>
-                )}
-              </div>
-            </div>
-            <ConversationPanel
-              id="last-session-transcript"
-              name={scenario.name}
-              messages={inspection.messages}
-              pending={false}
-              voiceState="ended"
-              className="demo-conversation"
-            />
-            <div className="demo-ended-actions">
-              <Button variant="outline" onClick={handleStartConversation}>Start again</Button>
-              <Button onClick={openBuild}>Build Now</Button>
-            </div>
-            <PostCallFeedback />
-          </section>
-        ) : !showConversation ? (
-          <QuickstartPreCallCard
-            scenario={scenario}
-            isLoading={isLoading}
-            error={error}
-            onStart={handleStartConversation}
-            onBuild={openBuild}
-            onRequestUseCase={() => setFeedbackPlacement('pre_call')}
-          />
-        ) : agoraData && rtmClient ? (
-          <Suspense fallback={<LoadingSkeleton />}>
-            <ErrorBoundary
-              fallback={
-                <div className="demo-workspace-fallback" role="alert">
-                  <p>Could not load the voice session.</p>
-                  <Button
-                    variant="outline"
-                    disabled={ending}
-                    onClick={handleEndConversation}
-                  >
-                    End conversation
-                  </Button>
+        {feedbackPlacement ? (
+          <FeedbackDrawer placement={feedbackPlacement} hadSession={ended || showConversation} />
+        ) : null}
+      </Dialog>
+      <div className="hm-stage">
+        <HomeModes
+          model={homes}
+          locked={locked}
+          onSwitch={() => {
+            setEnded(false);
+            setError(null);
+            setInspection(EMPTY_INSPECTION);
+            setActivity({ state: 'idle', micEnabled: false });
+          }}
+        />
+        <ConversationWorkspace
+          scenario={scenario}
+          activity={agentJoinError ? { state: 'error', micEnabled: activity.micEnabled } : activity}
+          inspection={inspection}
+        >
+          {ended ? (
+            <section className="demo-session demo-session-ended">
+              <div className="demo-session-heading">
+                <div>
+                  <h2>Session ended.</h2>
+                  {endedByTimeout && (
+                    <p className="demo-note" role="status">
+                      Your 10-minute session has ended. Start again to continue.
+                    </p>
+                  )}
                 </div>
-              }
-            >
-              <AgoraProvider>
-                <ConversationComponent
-                  agoraData={agoraData}
-                  rtmClient={rtmClient}
-                  onTokenWillExpire={handleTokenWillExpire}
-                  onEndConversation={handleEndConversation}
-                  onBuild={openBuild}
-                  onActivityChange={setActivity}
-                  onInspectionChange={setInspection}
-                  ending={ending}
-                  sessionTimeRemaining={sessionTimeRemaining}
-                  startupError={
-                    agentJoinError
-                      ? `Could not start ${scenario.name}. End this session and try again.`
-                      : undefined
-                  }
-                  feedback={
-                    <>
-                      {agentJoinError && (
-                        <Alert variant="destructive">
-                          <AlertDescription>
-                            The assistant could not connect. End this session and try again.
-                          </AlertDescription>
-                        </Alert>
-                      )}
-                      {error && (
-                        <Alert variant="destructive">
-                          <AlertDescription>
-                            {error}
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              className="mt-2"
-                              disabled={ending}
-                              onClick={handleEndConversation}
-                            >
-                              Retry ending session
-                            </Button>
-                          </AlertDescription>
-                        </Alert>
-                      )}
-                    </>
-                  }
-                />
-              </AgoraProvider>
-            </ErrorBoundary>
-          </Suspense>
-        ) : (
-          <p className="demo-workspace-fallback" role="alert">
-            Could not load the voice session.
-          </p>
-        )}
-      </ConversationWorkspace>
+              </div>
+              <ConversationPanel
+                id="last-session-transcript"
+                name={scenario.name}
+                messages={inspection.messages}
+                pending={false}
+                voiceState="ended"
+                className="demo-conversation"
+              />
+              <div className="demo-ended-actions">
+                <Button variant="outline" onClick={handleStartConversation}>
+                  Start again
+                </Button>
+                <Button onClick={openBuild}>Build Now</Button>
+              </div>
+              <PostCallFeedback />
+            </section>
+          ) : !showConversation ? (
+            <QuickstartPreCallCard
+              scenario={{
+                ...scenario,
+                startLabel: homes.follow ? 'Start follow-up' : 'Talk to Riley',
+                summary: homes.follow
+                  ? homes.board?.searched && !homes.board.results.length
+                    ? 'No matches last time. Riley can help adjust your search.'
+                    : 'Pick up where you left off in a simulated browser callback.'
+                  : scenario.summary,
+                boundaryShort: !homes.tools
+                  ? 'Voice tools offline. Use the cards to search and schedule.'
+                  : homes.available
+                    ? 'Saved on this device for up to 7 days. Reset clears it.'
+                    : 'End a call or save a search to unlock follow-up.',
+              }}
+              disabled={!homes.board || homes.busy}
+              isLoading={isLoading}
+              error={error}
+              onStart={handleStartConversation}
+              onBuild={openBuild}
+              onRequestUseCase={() => setFeedbackPlacement('pre_call')}
+            />
+          ) : agoraData && rtmClient ? (
+            <Suspense fallback={<LoadingSkeleton />}>
+              <ErrorBoundary
+                fallback={
+                  <div className="demo-workspace-fallback" role="alert">
+                    <p>Could not load the voice session.</p>
+                    <Button variant="outline" disabled={ending} onClick={handleEndConversation}>
+                      End conversation
+                    </Button>
+                  </div>
+                }
+              >
+                <AgoraProvider>
+                  <ConversationComponent
+                    agoraData={agoraData}
+                    rtmClient={rtmClient}
+                    onTokenWillExpire={handleTokenWillExpire}
+                    onEndConversation={handleEndConversation}
+                    onBuild={openBuild}
+                    onActivityChange={setActivity}
+                    onInspectionChange={setInspection}
+                    ending={ending}
+                    sessionTimeRemaining={sessionTimeRemaining}
+                    startupError={
+                      agentJoinError
+                        ? `Could not start ${scenario.name}. End this session and try again.`
+                        : undefined
+                    }
+                    feedback={
+                      <>
+                        {agentJoinError && (
+                          <Alert variant="destructive">
+                            <AlertDescription>
+                              The assistant could not connect. End this session and try again.
+                            </AlertDescription>
+                          </Alert>
+                        )}
+                        {error && (
+                          <Alert variant="destructive">
+                            <AlertDescription>
+                              {error}
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="mt-2"
+                                disabled={ending}
+                                onClick={handleEndConversation}
+                              >
+                                Retry ending session
+                              </Button>
+                            </AlertDescription>
+                          </Alert>
+                        )}
+                      </>
+                    }
+                  />
+                </AgoraProvider>
+              </ErrorBoundary>
+            </Suspense>
+          ) : (
+            <p className="demo-workspace-fallback" role="alert">
+              Could not load the voice session.
+            </p>
+          )}
+        </ConversationWorkspace>
+        <HomeBoard model={homes} locked={locked} key={String(homes.follow)} />
+      </div>
       <ScenarioInspector
         scenario={scenario}
         snapshot={inspection}

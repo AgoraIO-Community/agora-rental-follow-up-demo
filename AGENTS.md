@@ -24,13 +24,9 @@ Maintain `README.md` in English, `README.zh-CN.md` in Simplified Chinese, and `R
 
 Use English for repository content, including documentation, code comments, UI copy and examples. Keep future additions and edits free of Chinese text.
 
-## First-version scope
+## Search and follow-up
 
-Explore fictional Austin rentals, compare housing preferences and walk through a simulated viewing.
-
-All listings, addresses, rents and viewing slots are fictional public demonstration material. No live property search, CRM, calendar, outbound dialer, saved lead, screening decision, payment or actual viewing is connected. Do not claim a real booking, submitted request or promised callback. Match only stated housing preferences; do not discriminate, steer by protected characteristics, or infer eligibility. Unconfigured charges, lease terms and availability remain unknown. Keep corrections and confirmations only within this conversation.
-
-This first version is conversation-only. No business data lookup, external tools, database, record writes, saved results, or cross-session business history are available. Keep corrected choices only in the current conversation.
+Use the sample Austin sale listings and simulated two-calendar scheduling. Show home data from the handlers. Do not infer eligibility, use protected traits to steer, or claim real appointments. Keep browser saves signed, free of personal information and separate from the synthetic campaign examples.
 
 ## Start here
 
@@ -46,7 +42,7 @@ Use Node.js 24 from .nvmrc and pnpm 9.15.9. Install with pnpm install --frozen-l
 - Remap the toolkit local uid=0 sentinel; keep interrupted turns. Preserve deliberate transcript history reading and restore following across hide/show only when it was previously active.
 - lib/agent-config.ts owns instructions and greeting; lib/prompt-context.ts owns concise conversation rules and business-local date/calendar context where present. lib/runtime-profile.ts owns non-secret provider defaults.
 - lib/scenario-knowledge.ts supplies static public prompt reference; it is not a live customer, stock or booking service.
-- Keep startup independent of business state. No business tools, saved results or persistent customer/learner history are available. Business API routes are not provided.
+- HomeBoard and /api/homes share validated click and voice operations. Keep credentials on the server and use RTM for refresh signals. The active session requires one Node process.
 - NEXT_PUBLIC_AGORA_APP_ID is public and required at build/runtime. Keep NEXT_AGORA_APP_CERTIFICATE and optional vendor keys server-only. Never log, commit or screenshot credentials.
 - Sample token/start/stop endpoints are not production login or abuse controls. Provider retention is external to this source. Keep missing measurements unknown and Inspector outcomes manual.
 - Keep Inspector, Build, adopted UIkit source, source licenses and Docker support.
@@ -55,7 +51,7 @@ Use Node.js 24 from .nvmrc and pnpm 9.15.9. Install with pnpm install --frozen-l
 
 Keep `lib/agent-config.ts` as the prompt entry point. Use `lib/scenario-knowledge.ts` for public scenario material and `lib/prompt-context.ts` for concise conversation rules and business-local date/calendar context. Keep the source classification visible in the prompt: configured fictional business facts and static public references are not live customer records.
 
-Answer supported questions and continue useful advice after identifying one unavailable action. Preserve one-question turns, corrected details, honest uncertainty and the conversation-only boundary. Do not reactivate retired business fixtures or tools while changing a prompt. Keep README and architecture aligned with behavior changes; run `pnpm run verify` and report real-model/voice acceptance separately.
+Answer supported questions and continue useful advice after identifying one unavailable action. Preserve one-question turns, corrected details, honest uncertainty and explicit viewing confirmation. Preserve the no-results callback path. Keep README and architecture aligned with behavior changes; run `pnpm run verify` and report real-model/voice acceptance separately.
 
 ## Public presentation ownership
 

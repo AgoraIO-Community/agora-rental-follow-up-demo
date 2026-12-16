@@ -1,0 +1,15 @@
+{
+  "lead-01": {
+    "area": "North Loop", "maxPrice": 500000, "beds": 3,
+    "resultIds": ["h1"], "savedIds": ["h1"],
+    "viewing": {"homeId":"h1","address":"214 Linden Row","startsAt":"2027-01-14T14:00:00-06:00","timeZone":"America/Chicago"}
+  },
+  "lead-02": {
+    "area": "Austin", "maxPrice": 200000, "beds": 3,
+    "resultIds": [], "savedIds": [], "viewing": null
+  },
+  "lead-03": {
+    "area": "Austin", "maxPrice": 500000, "beds": 3,
+    "resultIds": ["h1","h6"], "savedIds": ["h6"], "viewing": null
+  }
+}

@@ -1,6 +1,6 @@
 # Real Estate property-search development plan
 
-Status: development plan for the selected free, visual sample-data direction. Application implementation and live verification are not complete. This document describes the next version, not the current conversation-only application.
+Original planning record. The implementation on this branch uses a default fictional catalog, optional Repliers search, simulated scheduling and browser follow-up. See [the recipe](../RECIPE.md) for current setup and tool names.
 
 ## Provider choice
 
@@ -18,7 +18,6 @@ Label every result experience **Sample properties — not current listings**. Di
 4. Visitor opens a property for photographs and details, asks follow-up questions, or compares two or three properties.
 5. Visitor builds a temporary shortlist and reviews it. Offer a simulated showing for a selected home after reviewing the shortlist.
 
-The current repository is `agora-rental-follow-up-demo`, with fictional rental conversation and no tools. Implementing this sales-search journey requires updating the prompt, presentation and recipe terminology together. Repository rename is a separate decision.
 
 ## Dynamic UI
 
@@ -50,9 +49,9 @@ Choose one JSON file once per session on the server. Allow a fixed scenario in t
 
 | Scenario | Experience |
 | --- | --- |
-| [Daytime](viewing-scenarios/weekday.json) | Two morning options tomorrow, then two afternoon options the following day |
-| [Evening](viewing-scenarios/evening.json) | Late slots tomorrow or a morning three days out |
-| [Conflict](viewing-scenarios/conflict.json) | Both calendars have time tomorrow but do not overlap. Offer the next day instead. |
+| [Daytime](../lib/viewing-scenarios/weekday.json) | Two morning options tomorrow, then two afternoon options the following day |
+| [Evening](../lib/viewing-scenarios/evening.json) | Late slots tomorrow or a morning three days out |
+| [Conflict](../lib/viewing-scenarios/conflict.json) | Both calendars have time tomorrow but do not overlap. Offer the next day instead. |
 
 - `get_viewing_slots(listingId, date)` intersects the two sets of windows, removes existing reservations and past times, and returns opaque slot IDs, start and end timestamps, zone and revision. Only expose common openings. Riley offers two times and the screen shows the rest.
 - `book_demo_viewing(listingId, slotId, revision, requestId)` runs after a recap and explicit confirmation. Verify the session, listing and current availability. Reserve the slot on both calendars in one synchronous operation and return a simulated receipt. A repeat request with identical arguments returns the same receipt. Reject reused IDs with different arguments.
