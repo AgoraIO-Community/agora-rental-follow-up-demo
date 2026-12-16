@@ -57,7 +57,7 @@ export function getScenarioTools(key?: string, voice?: string): LlmTool[] {
     tool(
       'ReadBoard',
       'read',
-      'Read latest filters, selection, results, saved homes, visits and revision.',
+      'Read current filters, results, selection, comparisonStart, pendingViewing, saved homes, visits and revision. A pending choice is not consent.',
       [],
     ),
     tool(
@@ -84,19 +84,19 @@ export function getScenarioTools(key?: string, voice?: string): LlmTool[] {
     tool(
       'BookViewing',
       'book',
-      'Reserve a simulated tour after explicit confirmation. Use home id and exact slot id.',
+      'Prepare a simulated tour with confirmed=false. Only use true after a spoken recap and a separate yes. Use home id and exact slot id.',
       ['id', 'slot', 'confirmed', 'revision'],
     ),
     tool(
       'ChangeViewing',
       'change',
-      'Move a confirmed simulated tour after explicit confirmation using receipt id and new slot.',
+      'Prepare a move with confirmed=false using receipt id and new slot. Only use true after a spoken recap and a separate yes.',
       ['receipt', 'id', 'slot', 'confirmed', 'revision'],
     ),
     tool(
       'CancelViewing',
       'cancel',
-      'Cancel an existing simulated viewing after explicit confirmation.',
+      'Prepare cancellation with confirmed=false. Only use true after a spoken recap and a separate yes.',
       ['receipt', 'confirmed', 'revision'],
     ),
   ];

@@ -2,6 +2,7 @@
 
 import { useState, useRef, Suspense, useEffect, useCallback } from 'react';
 import { useHomes, HomeBoard, HomeModes } from './HomeBoard';
+import { callWindowMs } from '@/lib/homes';
 import dynamic from 'next/dynamic';
 import { FeedbackDrawer, PostCallFeedback } from './DemoFeedback';
 import { ScenarioIdentity } from './ScenarioIdentity';
@@ -102,11 +103,16 @@ export default function LandingPage() {
   const [sessionTimeRemaining, setSessionTimeRemaining] = useState(SESSION_LIMIT_MS / 1000);
   const stopInFlight = useRef(false);
 
-  const homes = useHomes(rtmClient, agoraData?.channel);
+  const homes = useHomes(rtmClient, agoraData?.channel, inspection.messages);
   const { finish } = homes;
   const locked = isLoading || showConversation || ending;
   const handleStartConversation = async () => {
     if (isLoading || showConversation) return;
+    if (homes.expires - Date.now() < callWindowMs) {
+      setEnded(false);
+      setError('This saved search is about to expire. Choose Reset to start a new search and call.');
+      return;
+    }
     setIsLoading(true);
     setActivity({ state: 'connecting', micEnabled: false });
     setInspection({

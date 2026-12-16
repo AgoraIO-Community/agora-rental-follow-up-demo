@@ -10,4 +10,6 @@
 
 每次通话最长10分钟。浏览器保存已签名、可读取的示例记录，最长7天。未配置固定证书时，服务重启会使记录失效。不会实际预约、拨号或写入 CRM。用 `pnpm verify` 验证，运行 `pnpm build` 和 `pnpm start` 部署单进程服务。多实例部署需要共享状态。
 
+删除最后一条收藏或取消最后一次预约后，点击 Save for follow-up 更新已保存的记录。七天有效期内，剩余时间至少为 11 分钟时可以开始新通话。
+
 [开发指南和外呼示例](RECIPE.md) · [架构](ARCHITECTURE.md) · [MIT](LICENSE) · [第三方声明](THIRD_PARTY_NOTICES.md)

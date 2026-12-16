@@ -3,34 +3,57 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { RTMClient } from 'agora-rtm';
 import { Heart, CalendarDays, ArrowRight } from 'lucide-react';
-import { dollars, publisher, type Board, type Home } from '@/lib/homes';
+import { dollars, publisher, type Board, type Filters, type Home } from '@/lib/homes';
 import { markets, zoneFor } from '@/lib/markets';
+import type { InspectionMessage } from '@/lib/inspection';
+import { viewingSignal } from '@/lib/viewing-confirmation';
 import './homes.css';
 
 const storage = 'riley.search.v2';
+type Draft = Partial<Record<keyof Filters, string>>;
+type Failure = {
+  message: string;
+  retry?: 'search' | 'read' | 'finish' | 'start';
+  data?: Record<string, unknown>;
+  retryAfterMs?: number;
+};
 async function request(body: Record<string, unknown>) {
   const response = await fetch('/api/homes', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Home-Demo': 'browser' },
     body: JSON.stringify(body),
   });
-  return response.json();
+  return { ...(await response.json()), expired: response.status === 401 };
 }
-export function useHomes(rtm: RTMClient | null, channel?: string) {
+export function useHomes(
+  rtm: RTMClient | null,
+  channel: string | undefined,
+  messages: InspectionMessage[],
+) {
   const [board, setBoard] = useState<Board>();
   const [follow, setFollow] = useState(false);
   const [available, setAvailable] = useState(false);
   const [tools, setTools] = useState(false);
   const [notice, setNotice] = useState('');
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<Failure>();
+  const [draft, setDraft] = useState<Draft>({});
+  const [expires, setExpires] = useState(0);
+  const [pendingAction, setPendingAction] = useState('');
   const key = useRef('');
   const saved = useRef('');
   const queue = useRef(Promise.resolve());
   const send = useCallback((action: string, data: Record<string, unknown> = {}) => {
-    setBusy(true);
-    queue.current = queue.current
+    setPendingAction(action);
+    const task = queue.current
       .then(async () => {
+        const fail = (message: string, retryAfterMs?: number) => {
+          if (action === 'search' || action === 'start' || action === 'finish') {
+            setFailure({ message, retry: action, data, retryAfterMs });
+          } else {
+            // Reconcile an uncertain write before offering another confirmation.
+            setFailure({ message, retry: 'read' });
+          }
+        };
         try {
           if (action !== 'read') setNotice('');
           if (action === 'close') {
@@ -46,21 +69,42 @@ export function useHomes(rtm: RTMClient | null, channel?: string) {
               saved: data.resume ? saved.current : undefined,
             });
             if (result.error) {
-              setError(result.error);
+              setFailure({ message: result.error });
               return;
             }
             if (key.current) void request({ action: 'close', key: key.current }).catch(() => {});
             key.current = result.key;
             setTools(result.tools);
+            setExpires(result.expires);
+            setDraft({});
             setBoard(result.board);
             setFollow(result.follow);
-            setError('');
+            setFailure(undefined);
             return;
           }
           if (!key.current) return;
           const result = await request({ key: key.current, action, ...data });
           if (result.board) setBoard(result.board);
-          setError(result.error ?? '');
+          if (result.expired) {
+            setFailure({
+              message:
+                'Session expired. Choose Follow-up to reopen a saved search or Reset to start again.',
+            });
+            return;
+          }
+          if (result.error) {
+            if (action === 'search' && result.board && result.board.revision !== data.revision)
+              setFailure({ message: result.error });
+            else fail(result.error, result.retryAfterMs);
+            return;
+          }
+          if (action === 'search') setDraft({});
+          setFailure((previous) => {
+            if (action !== 'read' || previous?.retry === 'read') return;
+            if (previous?.retry === 'search' && previous.data?.revision !== result.board.revision)
+              return;
+            return previous;
+          });
           if (result.saved) {
             saved.current = result.saved;
             setAvailable(true);
@@ -68,16 +112,57 @@ export function useHomes(rtm: RTMClient | null, channel?: string) {
               localStorage.setItem(storage, result.saved);
               setNotice('Saved on this device. Choose Follow-up to resume.');
             } catch {
-              setError('Storage unavailable. Follow-up works until this page closes.');
+              setFailure({
+                message: 'Storage unavailable. Follow-up works until this page closes.',
+              });
             }
           }
         } catch {
-          setError('Cannot reach the home search service. Please retry.');
+          fail('Cannot reach the home search service. Please retry.');
         }
       })
-      .finally(() => setBusy(false));
-    return queue.current;
+      .finally(() => {
+        if (queue.current === task) setPendingAction('');
+      });
+    queue.current = task;
+    return task;
   }, []);
+  const lastTurn = useRef('');
+  const lastReply = useRef('');
+  const turns = useRef(Promise.resolve());
+  useEffect(() => {
+    const message = messages.at(-1)?.streaming ? messages.at(-2) : messages.at(-1);
+    if (!channel || !message || !board) return;
+    // A completed reply also reconciles a missed board notification.
+    if (message.role === 'agent' && lastReply.current !== channel + message.id) {
+      lastReply.current = channel + message.id;
+      if (!board.pendingViewing) void send('read');
+    }
+    if (!board.pendingViewing) return;
+    const signal = viewingSignal(board, message);
+    if (!signal) return;
+    // The toolkit can append sentences to a turn after its first final segment.
+    const turn = [channel, message.role, message.id, signal].join('/');
+    if (turn === lastTurn.current) return;
+    lastTurn.current = turn;
+    const body = {
+      action: 'viewingTurn',
+      key: key.current,
+      channel,
+      revision: board.revision,
+      signal,
+    };
+    turns.current = turns.current.then(async () => {
+      if (key.current !== body.key) return;
+      try {
+        const result = await request(body);
+        // The confirmation may have completed even if its RTM notice was lost.
+        if (!result.ok && key.current === body.key) await send('read');
+      } catch {
+        setFailure({ message: 'Voice confirmation unavailable. Review your choice on the page.' });
+      }
+    });
+  }, [board, channel, messages, send]);
   useEffect(() => {
     try {
       saved.current = localStorage.getItem(storage) ?? '';
@@ -107,9 +192,48 @@ export function useHomes(rtm: RTMClient | null, channel?: string) {
     return () => rtm.removeEventListener('message', receive);
   }, [rtm, channel, send]);
   const finish = useCallback(() => send('finish'), [send]);
-  return { board, key, follow, available, error, busy, tools, send, finish, notice };
+  return {
+    board,
+    key,
+    follow,
+    available,
+    failure,
+    busy: Boolean(pendingAction),
+    searching: pendingAction === 'search',
+    tools,
+    send,
+    finish,
+    notice,
+    draft,
+    setDraft,
+    expires,
+  };
 }
 type Model = ReturnType<typeof useHomes>;
+function HomeError({ model }: { model: Model }) {
+  const { failure, send, busy } = model;
+  const [ready, setReady] = useState<Failure>();
+  useEffect(() => {
+    if (!failure?.retryAfterMs) return;
+    const timer = window.setTimeout(() => setReady(failure), failure.retryAfterMs);
+    return () => window.clearTimeout(timer);
+  }, [failure]);
+  if (!failure) return null;
+  const { message, retry, data, retryAfterMs } = failure;
+  return (
+    <p role="alert">
+      {message}{' '}
+      {retry && (
+        <button
+          disabled={busy || (!!retryAfterMs && ready !== failure)}
+          onClick={() => void send(retry, data)}
+        >
+          Retry
+        </button>
+      )}
+    </p>
+  );
+}
 export function HomeModes({
   model,
   locked,
@@ -181,25 +305,22 @@ function HomePhoto({ home }: { home: Home }) {
 }
 
 export function HomeBoard({ model, locked }: { model: Model; locked: boolean }) {
-  const { board: b, send, busy, error, follow, finish } = model;
-  const [first, setFirst] = useState('');
-  const [pending, setPending] = useState<{
-    revision: number;
-    action: string;
-    label: string;
-    slot?: string;
-    receipt?: string;
-  }>();
-  if (!b) return <p role="status">{error || 'Opening sample homes…'}</p>;
-  const { panel, revision, filters, visits } = b;
+  const { board: b, send, busy, follow, finish, draft, setDraft } = model;
+  if (!b)
+    return model.failure ? <HomeError model={model} /> : <p role="status">Opening sample homes…</p>;
+  const { panel, revision, filters, visits, pendingViewing: pending } = b;
+  const inputs = { ...filters, maxPrice: filters.maxPrice || '', ...draft };
+  const hasEdits =
+    inputs.area !== filters.area ||
+    Number(inputs.maxPrice) !== filters.maxPrice ||
+    Number(inputs.beds) !== filters.beds;
   const act = (action: string, data: Record<string, unknown> = {}) => {
-    setFirst('');
-    setPending(undefined);
     void send(action, { ...data, revision });
   };
   const list = panel === 'saved' ? b.saved : panel === 'results' ? b.results : b.focus;
   const home = b.focus[0];
-  const prior = visits.find((v) => v.home.id === home?.id);
+  const pendingHome =
+    pending?.action === 'cancel' ? visits.find((v) => v.id === pending.receipt)?.home : home;
   const title = {
     results: 'Homes for sale',
     saved: 'Your shortlist',
@@ -208,7 +329,7 @@ export function HomeBoard({ model, locked }: { model: Model; locked: boolean }) 
     times: 'Choose a tour',
     receipt: 'Your tours',
   }[panel];
-  const compare = list.find((h) => h.id === first);
+  const compare = list.find((h) => h.id === b.comparisonStart);
   return (
     <section className="hm" aria-label="Home search">
       <div className="hm-row">
@@ -217,7 +338,7 @@ export function HomeBoard({ model, locked }: { model: Model; locked: boolean }) 
           {b.source}
         </span>
         <div>
-          {!locked && (b.searched || b.saved.length > 0 || visits.length > 0) && (
+          {!locked && (b.dirty || b.searched || b.saved.length > 0 || visits.length > 0) && (
             <button disabled={busy} onClick={() => void finish()}>
               Save for follow-up
             </button>
@@ -237,17 +358,12 @@ export function HomeBoard({ model, locked }: { model: Model; locked: boolean }) 
         </nav>
       </div>
       {model.notice && <p role="status">{model.notice}</p>}
-      {error && (
-        <p role="alert">
-          {error} <button onClick={() => act('read')}>Retry</button>
-        </p>
-      )}
+      <HomeError model={model} />
       {panel === 'results' && (
         <form
-          key={JSON.stringify(filters) + revision}
           onSubmit={(event) => {
             event.preventDefault();
-            act('search', Object.fromEntries(new FormData(event.currentTarget)));
+            act('search', inputs);
           }}
         >
           <label>
@@ -258,7 +374,9 @@ export function HomeBoard({ model, locked }: { model: Model; locked: boolean }) 
               aria-label="City or region"
               autoComplete="off"
               name="area"
-              defaultValue={filters.area}
+              disabled={model.searching}
+              value={inputs.area}
+              onChange={(e) => setDraft({ ...draft, area: e.currentTarget.value })}
               maxLength={180}
               onFocus={(e) => e.currentTarget.select()}
               placeholder="SF, San Jose…"
@@ -277,12 +395,19 @@ export function HomeBoard({ model, locked }: { model: Model; locked: boolean }) 
               max={100000000}
               placeholder="Any"
               name="maxPrice"
-              defaultValue={filters.maxPrice || ''}
+              disabled={model.searching}
+              value={inputs.maxPrice}
+              onChange={(e) => setDraft({ ...draft, maxPrice: e.currentTarget.value })}
             />
           </label>
           <label>
             Beds
-            <select name="beds" defaultValue={filters.beds}>
+            <select
+              name="beds"
+              disabled={model.searching}
+              value={inputs.beds}
+              onChange={(e) => setDraft({ ...draft, beds: e.currentTarget.value })}
+            >
               {Array.from({ length: 11 }, (_, i) => (
                 <option value={i} key={i}>
                   {i ? i + '+' : 'Any'}
@@ -313,7 +438,7 @@ export function HomeBoard({ model, locked }: { model: Model; locked: boolean }) 
             key={area}
             disabled={busy}
             aria-pressed={filters.area === area && panel === 'results'}
-            onClick={() => act('search', { ...filters, area })}
+            onClick={() => act('search', { ...inputs, area })}
           >
             {area}
           </button>
@@ -336,6 +461,14 @@ export function HomeBoard({ model, locked }: { model: Model; locked: boolean }) 
           </button>
         </div>
       )}
+      {panel === 'results' && hasEdits && (
+        <p className="hm-note">
+          Search to apply your edits.{' '}
+          <button type="button" onClick={() => setDraft({})}>
+            Use current filters
+          </button>
+        </p>
+      )}
       {follow && (
         <p className="hm-note">
           Last criteria · {filters.area} ·{' '}
@@ -343,17 +476,24 @@ export function HomeBoard({ model, locked }: { model: Model; locked: boolean }) 
           {filters.beds ? filters.beds + '+ bedrooms' : 'Any bedrooms'}
         </p>
       )}
-      {pending?.revision === revision && (
+      {pending && pendingHome && (
         <div className="hm-confirm" role="status">
-          <strong>{pending.label}</strong>
+          <strong>
+            {pending.action === 'cancel'
+              ? 'Cancel '
+              : pending.action === 'change'
+                ? 'Move tour to '
+                : 'Tour '}
+            {pendingHome.address} · {pending.slot.label}
+          </strong>
           <p>Simulated viewing only. No one will be contacted.</p>
           <button
             className="hm-primary"
             disabled={busy}
             onClick={() =>
               act(pending.action, {
-                id: home?.id,
-                slot: pending.slot,
+                id: pending.id,
+                slot: pending.slot.id,
                 receipt: pending.receipt,
                 confirmed: true,
               })
@@ -361,7 +501,9 @@ export function HomeBoard({ model, locked }: { model: Model; locked: boolean }) 
           >
             Confirm {pending.action === 'cancel' ? 'cancellation' : 'tour'}
           </button>
-          <button onClick={() => setPending(undefined)}>Go back</button>
+          <button disabled={busy} onClick={() => act('clearSelection')}>
+            Go back
+          </button>
         </div>
       )}
       {panel === 'receipt' ? (
@@ -377,16 +519,7 @@ export function HomeBoard({ model, locked }: { model: Model; locked: boolean }) 
                 </h3>
                 <p>{v.slot.label}</p>
                 <button onClick={() => act('times', { id: v.home.id })}>Change time</button>
-                <button
-                  onClick={() =>
-                    setPending({
-                      revision,
-                      receipt: v.id,
-                      action: 'cancel',
-                      label: 'Cancel ' + v.home.address + ' · ' + v.slot.label + '?',
-                    })
-                  }
-                >
+                <button disabled={busy} onClick={() => act('requestCancel', { receipt: v.id })}>
                   Cancel tour
                 </button>
               </div>
@@ -406,16 +539,9 @@ export function HomeBoard({ model, locked }: { model: Model; locked: boolean }) 
             {b.slots.map((slot) => (
               <button
                 key={slot.id}
-                aria-pressed={pending?.slot === slot.id}
-                onClick={() =>
-                  setPending({
-                    revision,
-                    slot: slot.id,
-                    receipt: prior?.id,
-                    action: prior ? 'change' : 'book',
-                    label: (prior ? 'Move tour to ' : 'Tour ') + home.address + ' · ' + slot.label,
-                  })
-                }
+                disabled={busy}
+                aria-pressed={pending?.slot.id === slot.id}
+                onClick={() => act('selectTime', { id: home.id, slot: slot.id })}
               >
                 {slot.label}
               </button>
@@ -461,10 +587,11 @@ export function HomeBoard({ model, locked }: { model: Model; locked: boolean }) 
                     {list.length > 1 && panel !== 'compare' && (
                       <button
                         aria-pressed={compare?.id === h.id}
+                        disabled={busy}
                         onClick={() =>
                           compare && compare.id !== h.id
                             ? act('compare', { ids: compare.id + ',' + h.id })
-                            : setFirst(compare ? '' : h.id)
+                            : act(compare ? 'clearSelection' : 'startCompare', { id: h.id })
                         }
                       >
                         {compare?.id === h.id ? 'Cancel' : 'Compare'}

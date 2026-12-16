@@ -8,4 +8,12 @@ The homes route checks credentials and calls lib/home-session.ts. Mutations vali
 
 End or Save for follow-up creates a signed, readable browser snapshot. Restoring creates a new working copy. The app certificate signs snapshots, with a process-local random fallback for credential-free exploration. Restarting without a stable secret invalidates those saves. Active session state resides in a bounded process map. Browser snapshots are demo data, replayable until expiry. Reset removes the local snapshot and discards the active working session. This is not a production identity or calendar system.
 
+The browser keeps unsubmitted filter edits across board refreshes. Quick city searches use the edited price and bedroom count. A failed search can retry its original inputs after the provider cooldown. The server exposes the first comparison choice and pending viewing through ReadBoard. These temporary choices expire on navigation and are excluded from saved searches.
+
+For voice bookings, moves and cancellations, the browser checks the spoken recap against the current address, action, date, local start time and zone. It reports turn classifications without sending transcript text to the homes endpoint. The server requires a matching recap followed by a separate affirmative reply on the same channel and revision. The recap expires after one minute and the reply authorizes one matching write for fifteen seconds. Changing the selection, reconnecting or ending the call clears consent. The on-screen confirmation button remains available when speech is ambiguous.
+
+Each property time zone advances its calendar independently once every original slot has passed. The server retains a shared check for reserved instants across all properties. Older snapshots use their original session date until each calendar rolls forward.
+
+Active sessions expire after one hour of inactivity. Binding a call, reading the board and completing an action renew that hour within the original seven-day lifetime. Starting a call requires eleven minutes remaining to allow ten minutes of conversation and one minute for saving.
+
 See [the recipe](RECIPE.md) for tool configuration, provider limits and an offline callback campaign example.

@@ -4,12 +4,21 @@ import type { Board, Home } from './homes';
 import { initialFilters } from './homes';
 import { homes, openings } from './scenario-knowledge';
 import { searchRepliers } from './repliers';
+import type { ViewingSignal } from './viewing-confirmation';
 
-type Search = { board: Board; seed: number; base: number; expires: number; follow: boolean };
+type Search = {
+  board: Board;
+  seed: number;
+  base: number;
+  calendarBases?: Partial<Record<ReturnType<typeof zoneFor>, number>>;
+  expires: number;
+  follow: boolean;
+};
 type Session = Search & {
   activeUntil?: number;
   voiceUntil?: number;
   voice?: string;
+  consent?: { revision: number; accepted: boolean; until: number; notify?: () => void };
   channel?: string;
   last?: string;
 };
@@ -24,8 +33,15 @@ const sign = (data: string) =>
     .update('riley-v1/' + data)
     .digest('hex');
 
-export function snapshot({ board, seed, base, expires }: Session) {
-  const data = JSON.stringify({ board, seed, base, expires });
+export function snapshot({ board, seed, base, calendarBases, expires }: Session) {
+  const savedBoard = {
+    ...board,
+    dirty: false,
+    comparisonStart: undefined,
+    pendingViewing: undefined,
+    slots: [],
+  };
+  const data = JSON.stringify({ board: savedBoard, seed, base, calendarBases, expires });
   return JSON.stringify({ data, signature: sign(data) });
 }
 function restore(value: string): Search {
@@ -75,11 +91,9 @@ export function start(saved?: string) {
     b.visits = b.visits.filter((v) => Date.parse(v.slot.endsAt) > now);
     b.slots = [];
     b.panel = b.visits.length ? 'receipt' : b.saved.length ? 'saved' : 'results';
-    if (!openings(session.seed, new Date(session.base)).some((t) => Date.parse(t.startsAt) > now))
-      session.base = now;
   }
   const key = randomUUID();
-  session.activeUntil = now + 3600000;
+  touch(session);
   sessions.set(key, session);
   return { key, session };
 }
@@ -92,11 +106,53 @@ export function sessionFor(key: string) {
 export function close(key: string) {
   sessions.delete(key);
 }
+function touch(session: Session) {
+  session.activeUntil = Math.min(session.expires, Date.now() + 3600000);
+}
+export function finish(session: Session) {
+  touch(session);
+  session.consent = undefined;
+  session.voice = undefined;
+  session.channel = undefined;
+  session.board.dirty = false;
+  return snapshot(session);
+}
 export function bind(session: Session, channel: string) {
+  touch(session);
+  session.consent = undefined;
   session.channel = channel;
   session.voiceUntil = Date.now() + 600000;
   session.voice = randomUUID();
   return session.voice;
+}
+export function recordViewingTurn(
+  session: Session,
+  channel: string,
+  revision: number,
+  signal: ViewingSignal,
+) {
+  if (
+    !session.voice ||
+    session.channel !== channel ||
+    !session.board.pendingViewing ||
+    session.board.revision !== revision ||
+    (session.voiceUntil ?? 0) <= Date.now()
+  )
+    return false;
+  const last = session.consent;
+  last?.notify?.();
+  session.consent = undefined;
+  if (signal === 'recap') {
+    session.consent = { revision, accepted: false, until: Date.now() + 60000 };
+  } else if (
+    signal === 'accepted' &&
+    last?.revision === revision &&
+    !last.accepted &&
+    last.until > Date.now()
+  ) {
+    session.consent = { revision, accepted: true, until: Date.now() + 15000 };
+  }
+  return true;
 }
 export function context(b: Board) {
   const compact = ({ id, address, area, price, beds, baths, sqft, feature }: Home) => ({
@@ -109,6 +165,8 @@ export function context(b: Board) {
     sqft,
     feature,
   });
+  const listings = b.panel === 'saved' ? b.saved : b.results;
+  const selected = b.comparisonStart ? listings.filter((h) => h.id === b.comparisonStart) : b.focus;
   return {
     revision: b.revision,
     searched: b.searched,
@@ -116,7 +174,9 @@ export function context(b: Board) {
     panel: b.panel,
     suggestions: b.suggestions,
     results: b.results.map(compact),
-    selected: b.focus.map(compact),
+    selected: selected.map(compact),
+    comparisonStart: b.comparisonStart,
+    pendingViewing: b.pendingViewing,
     saved: b.saved.map(compact),
     visits: b.visits.map((v) => ({ id: v.id, home: compact(v.home), slot: v.slot })),
     slots: b.slots,
@@ -168,11 +228,56 @@ export function callbackLine(b: Board) {
 }
 
 type Command = Record<string, unknown>;
-export async function run(session: Session, input: Command) {
+function viewingSlots(session: Session, home: Home) {
+  const zone = zoneFor(home.area);
+  const now = Date.now();
+  // Older signed snapshots have a single base shared by both coasts.
+  const base = session.calendarBases?.[zone] ?? session.base;
+  let slots = openings(session.seed, new Date(base), zone);
+  if (slots.every((slot) => Date.parse(slot.startsAt) <= now)) {
+    session.calendarBases = { ...session.calendarBases, [zone]: now };
+    slots = openings(session.seed, new Date(now), zone);
+  }
+  return slots.filter(
+    (slot) =>
+      Date.parse(slot.startsAt) > now && !session.board.visits.some((v) => v.slot.id === slot.id),
+  );
+}
+
+export async function run(
+  session: Session,
+  input: Command,
+  source: 'browser' | 'voice' = 'browser',
+) {
   const b = session.board;
   const { action, id, revision } = input;
-  if (action === 'read') return;
+  if (action === 'read') {
+    touch(session);
+    return;
+  }
   const fingerprint = JSON.stringify(input);
+  // The tool callback and the browser's final transcript travel independently.
+  const recap = session.consent;
+  if (
+    source === 'voice' &&
+    (action === 'book' || action === 'change' || action === 'cancel') &&
+    recap &&
+    !recap.accepted &&
+    recap.until > Date.now() &&
+    String(revision) === String(recap.revision) &&
+    !recap.notify
+  ) {
+    const voice = session.voice;
+    await new Promise<void>((resolve) => {
+      const timeout = setTimeout(resolve, 1800);
+      recap.notify = () => {
+        clearTimeout(timeout);
+        resolve();
+      };
+    });
+    if (!voice || session.voice !== voice || (session.voiceUntil ?? 0) <= Date.now())
+      throw Error('Voice session expired.');
+  }
   if (session.last === fingerprint) return;
   if (String(revision) !== String(b.revision))
     throw Error('Selection changed. Read the current board before continuing.');
@@ -182,6 +287,18 @@ export async function run(session: Session, input: Command) {
     );
     if (!home) throw Error('Choose an existing listing.');
     return home;
+  };
+  const selectedSlot = () => {
+    const slot = b.slots.find((t) => t.id === input.slot);
+    if (
+      b.panel !== 'times' ||
+      id !== b.focus[0]?.id ||
+      !slot ||
+      Date.parse(slot.startsAt) <= Date.now() ||
+      b.visits.some((v) => v.slot.id === slot.id)
+    )
+      throw Error('Check available times again.');
+    return slot;
   };
   switch (action) {
     case 'search': {
@@ -203,6 +320,7 @@ export async function run(session: Session, input: Command) {
       )
         throw Error('Choose a valid price and 0–10 bedrooms.');
       const filters = { area, beds, maxPrice };
+      const voice = session.voice;
       const results =
         b.source === 'Repliers sample'
           ? await searchRepliers(filters)
@@ -210,7 +328,7 @@ export async function run(session: Session, input: Command) {
               (h) =>
                 market.includes(h.area) && h.beds >= beds && (!maxPrice || h.price <= maxPrice),
             );
-      if (String(revision) !== String(b.revision))
+      if (String(revision) !== String(b.revision) || voice !== session.voice)
         throw Error('A newer selection replaced this search.');
       const suggestions = [];
       if (!results.length && b.source === 'Fictional homes') {
@@ -249,6 +367,15 @@ export async function run(session: Session, input: Command) {
       b.focus = [find(id)];
       b.panel = 'detail';
       break;
+    case 'startCompare': {
+      const list = b.panel === 'saved' ? b.saved : b.panel === 'results' ? b.results : [];
+      const first = list.find((h) => h.id === id);
+      if (!first || list.length < 2) throw Error('Choose a home from the current list.');
+      b.comparisonStart = first.id;
+      break;
+    }
+    case 'clearSelection':
+      break;
     case 'compare': {
       const group = String(input.ids)
         .split(',')
@@ -269,42 +396,105 @@ export async function run(session: Session, input: Command) {
     }
     case 'remove':
       b.saved = b.saved.filter((h) => h.id !== id);
+      if (b.panel === 'saved' && (b.comparisonStart === id || b.saved.length < 2))
+        b.comparisonStart = undefined;
       break;
     case 'saved':
     case 'results':
+      b.focus = [];
       b.panel = action;
       break;
     case 'times': {
       const home = find(id);
+      if (
+        source === 'voice' &&
+        b.panel === 'times' &&
+        b.pendingViewing?.id === home.id &&
+        Date.parse(b.pendingViewing.slot.startsAt) > Date.now()
+      )
+        return;
       b.focus = [home];
-      b.slots = openings(session.seed, new Date(session.base), zoneFor(home.area)).filter(
-        (t) => Date.parse(t.startsAt) > Date.now() && !b.visits.some((v) => v.slot.id === t.id),
-      );
+      b.slots = viewingSlots(session, home);
       b.panel = 'times';
       break;
     }
+    case 'selectTime': {
+      const home = find(id);
+      const prior = b.visits.find((v) => v.home.id === id);
+      b.pendingViewing = {
+        action: prior ? 'change' : 'book',
+        id: home.id,
+        receipt: prior?.id,
+        slot: selectedSlot(),
+      };
+      break;
+    }
+    case 'requestCancel': {
+      const visit = b.visits.find((v) => v.id === input.receipt);
+      if (b.panel !== 'receipt' || !visit) throw Error('Unknown viewing.');
+      b.pendingViewing = {
+        action: 'cancel',
+        id: visit.home.id,
+        receipt: visit.id,
+        slot: visit.slot,
+      };
+      break;
+    }
     case 'receipt':
+      b.focus = [];
       b.panel = 'receipt';
       break;
     case 'book':
     case 'change':
     case 'cancel': {
+      const consent = session.consent;
+      if (
+        source === 'voice' &&
+        (!b.pendingViewing ||
+          !consent?.accepted ||
+          consent.revision !== b.revision ||
+          consent.until <= Date.now())
+      ) {
+        if (!b.pendingViewing) {
+          if (action === 'cancel') {
+            const visit = b.visits.find((v) => v.id === input.receipt);
+            if (!visit) throw Error('Unknown viewing.');
+            b.panel = 'receipt';
+            b.focus = [];
+            b.slots = [];
+            b.pendingViewing = { action, id: visit.home.id, receipt: visit.id, slot: visit.slot };
+          } else {
+            const home = find(id);
+            const visit = b.visits.find((v) => v.home.id === id);
+            if (action === 'change' ? !visit || visit.id !== input.receipt : !!visit)
+              throw Error('Review the existing viewing before changing it.');
+            b.pendingViewing = { action, id: home.id, receipt: visit?.id, slot: selectedSlot() };
+          }
+          b.comparisonStart = undefined;
+          b.revision++;
+          session.last = undefined;
+          session.consent = undefined;
+        }
+        return 'confirmation_required';
+      }
       if (input.confirmed !== true && input.confirmed !== 'true')
         throw Error('Explicit confirmation required.');
+      const pending = b.pendingViewing;
+      if (
+        pending &&
+        (pending.action !== action ||
+          (action !== 'book' && pending.receipt !== input.receipt) ||
+          (action !== 'cancel' && (pending.id !== id || pending.slot.id !== input.slot)))
+      )
+        throw Error(
+          'The selected viewing changed. Review the current selection and confirm again.',
+        );
       const prior = b.visits.find((v) => v.id === input.receipt);
       if (action !== 'book' && !prior) throw Error('Unknown viewing.');
       if (action === 'cancel') b.visits = b.visits.filter((v) => v !== prior);
       else {
         const home = find(id);
-        const slot = b.slots.find((t) => t.id === input.slot);
-        if (
-          b.panel !== 'times' ||
-          home.id !== b.focus[0]?.id ||
-          !slot ||
-          Date.parse(slot.startsAt) <= Date.now() ||
-          b.visits.some((v) => v.slot.id === slot.id)
-        )
-          throw Error('Check available times again.');
+        const slot = selectedSlot();
         if (prior && action === 'change') {
           if (prior.home.id !== id) throw Error('Select the original home to change its time.');
           prior.slot = slot;
@@ -314,6 +504,7 @@ export async function run(session: Session, input: Command) {
           b.visits.push({ id: 'V' + randomUUID().slice(0, 8), home, slot });
         }
       }
+      b.focus = [];
       b.slots = [];
       b.panel = 'receipt';
       break;
@@ -322,6 +513,13 @@ export async function run(session: Session, input: Command) {
       throw Error('Unknown action.');
   }
   if (b.panel !== 'times') b.slots = [];
+  if (action !== 'save' && action !== 'remove') {
+    if (action !== 'startCompare') b.comparisonStart = undefined;
+    if (action !== 'selectTime' && action !== 'requestCancel') b.pendingViewing = undefined;
+  }
+  if (['search', 'save', 'remove', 'book', 'change', 'cancel'].includes(action)) b.dirty = true;
+  touch(session);
+  session.consent = undefined;
   b.revision++;
   session.last = fingerprint;
 }

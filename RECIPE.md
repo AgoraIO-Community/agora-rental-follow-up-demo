@@ -8,7 +8,7 @@ Riley helps a prospective buyer find sample homes in the Bay Area and NY/NJ, com
 
 Choose **Talk to Riley** and ask for three-bedroom South Bay homes under $200,000. End the call and select **Follow-up**, then **Start follow-up**. With the included catalog Riley asks about the empty result. Say “Raise the budget to $1,500,000.” Two homes match. Compare them, save one and ask for a tour. Confirm a time and end the call. Reload and start another follow-up to change the time. Use **Reset** to clear this browser's saved search.
 
-Without a microphone, use the filters, cards and **Save for follow-up**. This also works after a search returns zero homes.
+Without a microphone, use the filters, cards and **Save for follow-up**. Save again after removing your last favorite or cancelling your last tour to update the saved copy. You can also save an empty search. A new call requires at least eleven minutes left on the seven-day snapshot.
 
 Use a region, a city or a comma-separated list. Try “Santa Clara or San José”, then “Now show me New Jersey”. SF means San Francisco. Silicon Valley and South Bay share the four sample cities Santa Clara, Sunnyvale, Palo Alto and San Jose. The Bay Area adds SF. NY / NJ covers New York City, Jersey City, Hoboken and Montclair. Select an alternative after an empty search to change a single constraint. Always check the source label.
 
@@ -36,6 +36,8 @@ Open http://localhost:3000. Search and tour simulation work with the included da
 ## 6. How It Works
 
 The first run selects one of three [calendar scenarios](lib/viewing-scenarios). ViewingTimes intersects the showing agent and property windows in the property’s local Pacific or Eastern time zone, then subtracts existing reservations. Booking, change and cancellation require confirmation and a current revision. Check the UI receipt before describing a successful change.
+
+When using voice, wait for Riley to repeat the address, date and local time and ask for confirmation. Answer in a separate turn with a clear “Yes” or use the on-screen confirmation button. If the details change, review the new selection before confirming.
 
 The server signs the completed search. The browser saves it in localStorage under `riley.search.v2`. It includes filters, matching properties, selection, favorites, simulated appointments and the calendar seed. It excludes phone numbers, audio, transcripts and tool credentials. The signature detects edits and provides no encryption. Anyone with browser access can inspect it. The snapshot expires seven days from the initial session. A new follow-up restores it with fresh tool credentials. Ending that call replaces the snapshot. If nothing matched, carry the criteria forward and ask which constraint to adjust. Never raise a budget silently.
 

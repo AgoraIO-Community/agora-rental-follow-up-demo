@@ -10,4 +10,6 @@ Node 24、pnpm 9.15.9 で `pnpm install --frozen-lockfile` を実行し、未作
 
 通話は最大10分です。署名済みで閲覧可能なデータをブラウザーで最大7日間保存します。固定証明書がなければ再起動で無効になります。実際の予約、発信、CRM 更新は行いません。`pnpm verify` で検証し、`pnpm build` と `pnpm start` で単一プロセスに配備します。複数インスタンスには共有状態が必要です。
 
+最後のお気に入りを削除したり、最後の内見をキャンセルしたりした後は、Save for follow-up で保存内容を更新してください。新しい通話を開始するには、7日間の有効期限までに11分以上の余裕が必要です。
+
 [レシピと発信例](RECIPE.md) · [構成](ARCHITECTURE.md) · [MIT](LICENSE) · [第三者表記](THIRD_PARTY_NOTICES.md)

@@ -1,4 +1,5 @@
-import { bind, context, callbackLine, sessionFor } from '@/lib/home-session';
+import { bind, callbackLine, sessionFor } from '@/lib/home-session';
+import { callWindowMs } from '@/lib/homes';
 import { randomInt } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import {
@@ -49,7 +50,14 @@ export async function POST(request: NextRequest) {
     const key = body.homeKey;
     const home = key ? sessionFor(key) : undefined;
     if (key && !home) return NextResponse.json({error:'Refresh your search.'},{status:410});
+    if (home && home.expires - Date.now() < callWindowMs)
+      return NextResponse.json({ error: 'This search expires soon. Start a new search.' }, { status: 410 });
     const scenarioTools = home ? getScenarioTools(key,bind(home, channel_name)) : [];
+    const initialSearch = home && scenarioTools.length ? {
+      revision: home.board.revision,
+      filters: home.board.filters,
+      searched: home.board.searched,
+    } : undefined;
     const greeting = home?.follow ? 'Hi, Riley here for your simulated follow-up. ' + callbackLine(home.board) : scenario.greeting;
 
     // RTM identities span channels under one App ID. Browser UIDs are below 10,000,000.
@@ -75,7 +83,7 @@ export async function POST(request: NextRequest) {
     // Omit vendor API keys for supported models — AgentKit infers reseller presets on start (see Agora Console / billing).
     const agent = new Agent({
       client,
-      instructions: getScenarioPrompt(scenario.id, new Date(), home && scenarioTools.length ? context(home.board) : undefined, home?.follow),
+      instructions: getScenarioPrompt(scenario.id, new Date(), initialSearch, home?.follow),
       greeting,
       failureMessage: 'I couldn’t check that. Could you try again?',
       maxHistory: 50,

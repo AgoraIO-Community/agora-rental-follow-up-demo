@@ -77,6 +77,12 @@ function home(row: unknown, filters: Filters): Home | undefined {
 // The Preview key permits one request per second. This gate is process-local.
 const cache = new Map<string, { expires: number; homes: Promise<Home[]> }>();
 let nextRequest = 0;
+export class SearchBusyError extends Error {
+  readonly retryAfterMs = Math.max(0, nextRequest - Date.now());
+  constructor() {
+    super('Sample search is busy. Please retry shortly.');
+  }
+}
 async function load(url: string, key: string, filters: Filters) {
   const response = await fetch(url, {
     headers: { 'REPLIERS-API-KEY': key, Accept: 'application/json' },
@@ -93,7 +99,7 @@ async function load(url: string, key: string, filters: Filters) {
       nextRequest,
       seconds ? Date.now() + seconds * 1000 : Date.parse(retry || '') || Date.now() + 1000,
     );
-    throw new Error('Sample search is busy. Please retry shortly.');
+    throw new SearchBusyError();
   }
   if (!response.ok) throw new Error('Property search failed. Check sample access and retry.');
   const data = record(await response.json().catch(() => null));
@@ -110,9 +116,10 @@ async function load(url: string, key: string, filters: Filters) {
 export async function searchRepliers(filters: Filters): Promise<Home[]> {
   const key = process.env.REPLIERS_API_KEY?.trim();
   if (!key) throw new Error('Repliers sample access is not configured.');
-  const { area, maxPrice, beds } = filters;
+  const { maxPrice, beds } = filters;
+  const area = parseArea(filters.area);
   if (
-    !label(area) ||
+    !area ||
     !Number.isSafeInteger(maxPrice) ||
     maxPrice < 0 ||
     !Number.isSafeInteger(beds) ||
@@ -141,9 +148,9 @@ export async function searchRepliers(filters: Filters): Promise<Home[]> {
   for (const [id, item] of cache) if (item.expires <= now) cache.delete(id);
   const hit = cache.get(url);
   if (hit) return structuredClone(await hit.homes);
-  if (now < nextRequest) throw new Error('Sample search is busy. Please retry shortly.');
+  if (now < nextRequest) throw new SearchBusyError();
   nextRequest = now + 1000;
-  const homes = load(url, key, filters).catch((error) => {
+  const homes = load(url, key, { area, maxPrice, beds }).catch((error) => {
     cache.delete(url);
     throw error;
   });

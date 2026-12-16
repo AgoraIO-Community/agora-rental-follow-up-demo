@@ -218,13 +218,15 @@ html.agent-ui-root .hm-stage .demo-workspace {
 .hm-stage .demo-session {
   height: min(580px, 65dvh);
 }
-.hm-stage .demo-session-ended {
-  overflow: auto;
-  height: auto;
-  max-height: 65dvh;
+html.agent-ui-root .hm-stage .demo-workspace:has(.demo-session-ended) {
+  position: static;
 }
-.hm-stage .demo-session-ended .demo-conversation {
-  min-height: 160px;
+.hm-stage .demo-session-ended {
+  display: block;
+  height: auto;
+}
+.hm-stage .demo-session-ended [data-slot='message-scroller-viewport'] {
+  max-height: clamp(160px, 29dvh, 310px);
 }
 .hm-stage .demo-session-heading {
   gap: 4px;
@@ -355,9 +357,6 @@ html.agent-ui-root .hm-stage .demo-welcome h2 {
   }
   .hm-row {
     gap: 6px;
-  }
-  .hm-stage .demo-session-ended {
-    max-height: 280px;
   }
 }
 .hm-markets,

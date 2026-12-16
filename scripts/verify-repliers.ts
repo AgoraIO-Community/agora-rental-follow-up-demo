@@ -86,7 +86,7 @@ async function verify() {
     }
     now += 31000;
     reply = () => new Response('', { status: 429, headers: { 'retry-after': '3' } });
-    await assert.rejects(searchRepliers(filters), /busy/);
+    await assert.rejects(searchRepliers(filters), { retryAfterMs: 3000 });
     now += 2000;
     reply = () => Response.json({});
     await assert.rejects(searchRepliers(filters), /busy/);
@@ -95,6 +95,25 @@ async function verify() {
     now += 1000;
     reply = () => Response.json({ listings: [] });
     assert.deepEqual(await searchRepliers(filters), []);
+    now += 1000;
+    reply = () =>
+      Response.json({
+        listings: [{ ...row, address: { ...address, city: 'New York', state: 'NY' } }],
+      });
+    for (const area of ['NY/NJ', 'NY / NJ', 'New York and New Jersey']) {
+      const results = await searchRepliers({ ...filters, area });
+      assert.equal(results[0].area, 'New York City');
+      assert.deepEqual(requests.at(-1)?.searchParams.getAll('city'), [
+        'New York',
+        'Jersey City',
+        'Hoboken',
+        'Montclair',
+      ]);
+    }
+    now += 1000;
+    await searchRepliers({ ...filters, area: 'Bay Area, New Jersey' });
+    assert.equal(requests.at(-1)?.searchParams.getAll('city').length, 8);
+    await assert.rejects(searchRepliers({ ...filters, area: 'Dallas' }), /Invalid property/);
     console.log('Repliers mock checks passed.');
   } finally {
     globalThis.fetch = original.fetch;

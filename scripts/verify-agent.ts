@@ -110,6 +110,22 @@ async function main() {
     assert.equal(actual.advancedFeatures?.enable_tools, true);
     assert.equal(actual.llm?.tools?.length, 12);
     assert.match(String(actual.instructions), /FindHomes/);
+    assert.match(String(actual.instructions), /"revision":0/);
+    assert.doesNotMatch(String(actual.instructions), /214 Linden Row|"results":/);
+    const expiring = start();
+    expiring.session.expires = Date.now() + 10 * 60000;
+    const rejected = await POST(
+      new NextRequest('http://localhost/api/invite-agent', {
+        method: 'POST',
+        body: JSON.stringify({
+          homeKey: expiring.key,
+          requester_id: 'voice-user',
+          channel_name: 'expiring',
+        }),
+      }),
+    );
+    assert.equal(rejected.status, 410);
+    assert.equal(expiring.session.voice, undefined);
     assert.equal(starts, 3);
   } finally {
     Agent.prototype.createSession = originalCreate;

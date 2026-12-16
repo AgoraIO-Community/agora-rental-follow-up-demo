@@ -5,10 +5,12 @@ import {
   close,
   run,
   context,
-  snapshot,
+  finish,
   searchSummary,
+  recordViewingTurn,
 } from '@/lib/home-session';
 import { publishBoard } from '@/lib/home-rtm';
+import { SearchBusyError } from '@/lib/repliers';
 
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null);
@@ -23,6 +25,7 @@ export async function POST(req: NextRequest) {
         key,
         board: session.board,
         follow: session.follow,
+        expires: session.expires,
         tools: Boolean(process.env.AGENT_TOOL_SERVER_URL),
       });
     } catch {
@@ -41,16 +44,27 @@ export async function POST(req: NextRequest) {
     close(key);
     return respond({ ok: true });
   }
+  if (browser && body.action === 'viewingTurn') {
+    const ok = recordViewingTurn(session, body.channel, body.revision, body.signal);
+    return respond({ ok }, ok ? 200 : 409);
+  }
   if (browser && body.action === 'finish') {
-    session.voice = undefined;
-    session.channel = undefined;
-    return respond({ board: session.board, saved: snapshot(session) });
+    const saved = finish(session);
+    return respond({ board: session.board, saved });
   }
   try {
-    await run(session, body);
+    const result = await run(session, body, browser ? 'browser' : 'voice');
     if (browser) return respond({ board: session.board });
     const delivered =
       body.action !== 'read' && session.channel ? await publishBoard(session.channel) : undefined;
+    if (result === 'confirmation_required') {
+      return respond({
+        ok: false,
+        delivered,
+        error: 'Confirmation required. No change made. Read the pending address, date, time and zone aloud, ask for confirmation, then STOP. Wait for a new yes before retrying.',
+        board: context(session.board),
+      });
+    }
     return respond({
       ok: true,
       delivered,
@@ -59,7 +73,12 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Please retry.';
     return respond(
-      { ok: false, error: message, board: browser ? session.board : context(session.board) },
+      {
+        ok: false,
+        error: message,
+        retryAfterMs: error instanceof SearchBusyError ? error.retryAfterMs : undefined,
+        board: browser ? session.board : context(session.board),
+      },
       browser ? 409 : 200,
     );
   }
