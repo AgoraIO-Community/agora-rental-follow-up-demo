@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { start, sessionFor, close, run, context, snapshot } from '@/lib/home-session';
+import { start, sessionFor, close, run, context, snapshot, searchSummary } from '@/lib/home-session';
 import { publishBoard } from '@/lib/home-rtm';
 
 export async function POST(req: NextRequest) {
@@ -43,7 +43,7 @@ export async function POST(req: NextRequest) {
     if (browser) return respond({ board: session.board });
     const delivered =
       body.action !== 'read' && session.channel ? await publishBoard(session.channel) : undefined;
-    return respond({ ok: true, delivered, board: context(session.board) });
+    return respond({ ok: true, delivered, board: body.action==='search'?searchSummary(session.board):context(session.board) });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Please retry.';
     return respond(

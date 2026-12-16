@@ -26,7 +26,7 @@ Use English for repository content, including documentation, code comments, UI c
 
 ## Search and follow-up
 
-Use the sample Austin sale listings and simulated two-calendar scheduling. Show home data from the handlers. Do not infer eligibility, use protected traits to steer, or claim real appointments. Keep browser saves signed, free of personal information and separate from the synthetic campaign examples.
+Use the sample Bay Area and NY/NJ sale listings and simulated two-calendar scheduling. Show home data from the handlers. Do not infer eligibility, use protected traits to steer, or claim real appointments. Keep browser saves signed, free of personal information and separate from the synthetic campaign examples.
 
 ## Start here
 
@@ -98,7 +98,7 @@ Keep FAQ in the upper-right header beside Inspector and Build. `components/Scena
 
 ## Scenario update — 2026-11-18
 
-Explore fictional Austin rentals, compare housing preferences and walk through a simulated viewing. Follow the current workflow in `lib/agent-config.ts`. Existing repository, package, recipe and internal identifiers are retained for entry compatibility; they are not public scenario labels.
+Explore fictional Bay Area and NY/NJ homes, compare housing preferences and walk through a simulated viewing. Follow the current workflow in `lib/agent-config.ts`. Existing repository, package, recipe and internal identifiers are retained for entry compatibility; they are not public scenario labels.
 
 ## Typography
 

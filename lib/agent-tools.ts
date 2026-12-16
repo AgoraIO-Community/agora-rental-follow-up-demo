@@ -1,3 +1,4 @@
+import { markets } from './markets';
 import type { LlmTool } from 'agora-agents';
 
 export function getScenarioTools(key?: string, voice?: string): LlmTool[] {
@@ -11,6 +12,7 @@ export function getScenarioTools(key?: string, voice?: string): LlmTool[] {
       fields.map((field) => [
         field,
         {
+          ...(field==='locations'?{description:'All places from the latest request in ONE string. Example: "San Jose, Santa Clara". Never split a multi-city request into separate calls.'}:{}),
           type: ['revision', 'beds', 'maxPrice'].includes(field)
             ? 'integer'
             : field === 'confirmed'
@@ -36,7 +38,7 @@ export function getScenarioTools(key?: string, voice?: string): LlmTool[] {
         },
         body: {
           action,
-          ...Object.fromEntries(fields.map((field) => [field, '{{args.' + field + '}}'])),
+          ...Object.fromEntries(fields.map((field) => [field==='locations'?'area':field, '{{args.' + field + '}}'])),
         },
       },
     };
@@ -51,8 +53,8 @@ export function getScenarioTools(key?: string, voice?: string): LlmTool[] {
     tool(
       'FindHomes',
       'search',
-      'Search Austin, North Loop, Mueller or Riverside. Whole USD maximum and minimum beds. Use zero for unspecified numbers.',
-      ['area', 'maxPrice', 'beds', 'revision'],
+      'Call once per request for ALL locations joined with commas, including cities connected by OR. Choices: '+markets.join(', ')+'. Whole USD ceiling and minimum beds. Zero removes a constraint. Keep previous constraints on location changes.',
+      ['locations', 'maxPrice', 'beds', 'revision'],
     ),
     tool('OpenHome', 'detail', 'Show one home by listing id.', ['id', 'revision']),
     tool('CompareHomes', 'compare', 'Show two or three listing ids separated by commas.', [

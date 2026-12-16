@@ -2,17 +2,17 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
 
-Search sample Austin homes by voice or click. Compare homes, save favorites and schedule a simulated tour from two calendars. End the call or select **Save for follow-up**. Choose **Follow-up** to resume in this browser. If the last search had no matches, Riley asks what to change. A completed follow-up replaces the saved search. Reset clears it.
+Search sample homes across the Bay Area and NY/NJ by voice or click. Compare homes, save favorites and schedule a simulated tour from two calendars. End the call or select **Save for follow-up**. Choose **Follow-up** to resume in this browser. If the last search had no matches, Riley asks what to change. A completed follow-up replaces the saved search. Reset clears it.
 
 ## Run locally
 
-Use Node 24 and pnpm 9.15.9. Run `pnpm install --frozen-lockfile`, copy `env.local.example` to `.env.local` if absent, then run `pnpm dev`. Visit http://localhost:3000. The six fictional homes with generated images and the tour calendar work without a microphone or API key.
+Use Node 24 and pnpm 9.15.9. Run `pnpm install --frozen-lockfile`, copy `env.local.example` to `.env.local` if absent, then run `pnpm dev`. Visit http://localhost:3000. The 18 fictional homes with generated images and the tour calendar work without a microphone or API key.
 
-For voice set NEXT_PUBLIC_AGORA_APP_ID and NEXT_AGORA_APP_CERTIFICATE on an Agora project with Conversational AI and RTM. Set AGENT_TOOL_SERVER_URL to the same server’s public HTTPS origin, for example from `ngrok http 3000`, then restart. Without the URL Riley offers general guidance only. Set server-only REPLIERS_API_KEY for optional Austin sample searches. Sample coverage may vary. Keep the certificate and key private.
+For voice set NEXT_PUBLIC_AGORA_APP_ID and NEXT_AGORA_APP_CERTIFICATE on an Agora project with Conversational AI and RTM. Set AGENT_TOOL_SERVER_URL to the same server’s public HTTPS origin, for example from `ngrok http 3000`, then restart. Without the URL Riley offers general guidance only. Set server-only REPLIERS_API_KEY for optional sample searches in the supported cities. Sample coverage may vary. Keep the certificate and key private.
 
 ## What to try
 
-Ask “Show three-bedroom homes under $200,000.” On the follow-up say “Raise my budget to $500,000.” Compare the two sample matches and ask for tour times. Confirm, reload and change the viewing. Calls last up to ten minutes.
+Ask “Show three-bedroom South Bay homes under $200,000.” On the follow-up say “Raise my budget to $1,500,000.” Compare the two sample matches and ask for tour times. Confirm, reload and change the viewing. Calls last up to ten minutes.
 
 ## Deployment and FAQ
 

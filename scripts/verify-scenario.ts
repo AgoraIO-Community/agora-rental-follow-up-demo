@@ -46,7 +46,7 @@ assert.equal(getDemoDates('America/Chicago', new Date('2026-12-31T18:00:00Z'))[2
 
 for (const date of ['2027-03-12', '2027-11-05', '2026-12-31', '2028-02-28']) {
   const now = new Date(date + 'T18:00:00Z');
-  const dates = getDemoDates('America/Chicago', now);
+  const dates = getDemoDates('America/Los_Angeles', now);
   for (const seed of [0, 1, 2]) {
     const slots = openings(seed, now);
     assert.equal(slots.length, [4, 5, 2][seed]);
@@ -59,6 +59,6 @@ for (const date of ['2027-03-12', '2027-11-05', '2026-12-31', '2028-02-28']) {
   }
 }
 const spring = openings(0, new Date('2027-03-12T18:00:00Z'));
-assert.ok(spring[0].startsAt.endsWith('-06:00') && spring[2].startsAt.endsWith('-05:00'));
+assert.ok(spring[0].startsAt.endsWith('-08:00') && spring[2].startsAt.endsWith('-07:00'));
 const fall = openings(0, new Date('2027-11-05T18:00:00Z'));
-assert.ok(fall[0].startsAt.endsWith('-05:00') && fall[2].startsAt.endsWith('-06:00'));
+assert.ok(fall[0].startsAt.endsWith('-07:00') && fall[2].startsAt.endsWith('-08:00'));

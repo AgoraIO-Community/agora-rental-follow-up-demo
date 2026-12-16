@@ -21,9 +21,10 @@ export type Board = {
   panel: 'results' | 'detail' | 'compare' | 'saved' | 'times' | 'receipt';
   visits: Visit[];
   slots: Slot[];
+  suggestions?: Filters[];
   searched: boolean;
   source: string;
 };
-export const initialFilters = { area: 'Austin', maxPrice: 0, beds: 0 };
+export const initialFilters = { area: 'Bay Area', maxPrice: 0, beds: 0 };
 export const dollars = (value: number) => '$' + value.toLocaleString('en-US');
 export const publisher = 'riley-homes';

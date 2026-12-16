@@ -1,3 +1,4 @@
+import {citiesFor,parseArea,zoneFor} from './markets';
 import { randomInt, randomUUID, createHmac, timingSafeEqual } from 'node:crypto';
 import type { Board, Home } from './homes';
 import { initialFilters } from './homes';
@@ -57,7 +58,7 @@ export function start(saved?: string) {
         board: {
           revision: 0,
           filters: initialFilters,
-          results: external ? [] : homes,
+          results: external ? [] : homes.filter(h=>citiesFor(initialFilters.area).includes(h.area)),
           source: external ? 'Repliers sample' : 'Fictional homes',
           panel: 'results',
           focus: [],
@@ -111,11 +112,22 @@ export function context(b: Board) {
     searched: b.searched,
     filters: b.filters,
     panel: b.panel,
+    suggestions: b.suggestions,
     results: b.results.map(compact),
     selected: b.focus.map(compact),
     saved: b.saved.map(compact),
     visits: b.visits.map((v) => ({ id: v.id, home: compact(v.home), slot: v.slot })),
     slots: b.slots,
+  };
+}
+export function searchSummary(b: Board) {
+  return {
+    revision: b.revision,
+    filters: b.filters,
+    matchesByCity: Object.fromEntries(citiesFor(b.filters.area).map(city=>[city,b.results.filter(h=>h.area===city).length])),
+    displayed: b.results.map(({id,area,price})=>({id,area,price})),
+    suggestions:b.suggestions,
+    next: b.results.length?'Cards already show details. In one short sentence report the count and minimum price. Only discuss searched cities.':'Offer ONE suggested change and ask permission. Do not retry the same query.',
   };
 }
 export function callbackLine(b: Board) {
@@ -124,7 +136,7 @@ export function callbackLine(b: Board) {
       'You have a simulated tour for ' + b.visits[0].slot.label + '. Would you like to review it?'
     );
   if (b.searched && !b.results.length)
-    return 'We found no matches last time. Would you like to try a different search?';
+    return 'We found no matches in '+b.filters.area+' last time. Would you like to change cities or adjust the filters?';
   if (b.saved.length)
     return (
       'You saved ' +
@@ -160,13 +172,12 @@ export async function run(session: Session, input: Command) {
   };
   switch (action) {
     case 'search': {
-      const area = ['Austin', 'Riverside', 'Mueller', 'North Loop'].find(
-        (a) => a.toLowerCase() === String(input.area).trim().toLowerCase(),
-      );
+      const area = parseArea(input.area);
+      if (!area) throw Error('Outside sample coverage. Try the Bay Area, South Bay, New York City or New Jersey.');
+      const market=citiesFor(area);
       const beds = Number(input.beds),
         maxPrice = Number(input.maxPrice);
       if (
-        !area ||
         !Number.isInteger(beds) ||
         beds < 0 ||
         beds > 10 ||
@@ -175,7 +186,7 @@ export async function run(session: Session, input: Command) {
         maxPrice > 100000000
       )
         throw Error(
-          'Choose Austin, Riverside, Mueller or North Loop, a valid budget and 0–10 bedrooms.',
+          'Choose a valid price and 0–10 bedrooms.',
         );
       const filters = { area, beds, maxPrice };
       const results =
@@ -183,15 +194,27 @@ export async function run(session: Session, input: Command) {
           ? await searchRepliers(filters)
           : homes.filter(
               (h) =>
-                (area === 'Austin' || h.area === area) &&
+                market.includes(h.area) &&
                 h.beds >= beds &&
                 (!maxPrice || h.price <= maxPrice),
             );
       if (String(revision) !== String(b.revision))
         throw Error('A newer selection replaced this search.');
-      Object.assign(b, {
+      const suggestions=[];
+      if(!results.length && b.source==='Fictional homes'){
+        const eligible=homes.filter(h=>market.includes(h.area)&&h.beds>=beds);
+        if(eligible.length) suggestions.push({...filters,maxPrice:Math.min(...eligible.map(h=>h.price))});
+        const affordable=homes.filter(h=>market.includes(h.area)&&(!maxPrice||h.price<=maxPrice));
+        if(affordable.length) suggestions.push({...filters,beds:Math.max(...affordable.map(h=>h.beds))});
+        for(const region of ['Bay Area','NY / NJ']){
+          const nearby=citiesFor(region);
+          if(market.every(c=>nearby.includes(c))&&homes.some(h=>nearby.includes(h.area)&&h.beds>=beds&&(!maxPrice||h.price<=maxPrice)))
+            suggestions.push({...filters,area:region});
+        }
+      }
+      Object.assign(b, {suggestions,
         filters,
-        results: results.slice(0, 8),
+        results: results.slice(0, 18),
         searched: true,
         focus: [],
         slots: [],
@@ -231,7 +254,7 @@ export async function run(session: Session, input: Command) {
     case 'times': {
       const home = find(id);
       b.focus = [home];
-      b.slots = openings(session.seed, new Date(session.base)).filter(
+      b.slots = openings(session.seed, new Date(session.base),zoneFor(home.area)).filter(
         (t) => Date.parse(t.startsAt) > Date.now() && !b.visits.some((v) => v.slot.id === t.id),
       );
       b.panel = 'times';

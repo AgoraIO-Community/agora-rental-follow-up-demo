@@ -3,11 +3,11 @@ import { searchRepliers } from '../lib/repliers';
 
 async function verify() {
   const original = { fetch, now: Date.now, key: process.env.REPLIERS_API_KEY };
-  const filters = { area: 'Austin', maxPrice: 0, beds: 0 };
+  const filters = { area: 'Santa Clara', maxPrice: 0, beds: 0 };
   const address = {
-    city: 'Austin',
-    state: 'TX',
-    neighborhood: 'North Loop',
+    city: 'Santa Clara',
+    state: 'CA',
+    neighborhood: 'Santa Clara',
     streetNumber: '21',
     streetName: 'Example',
     streetSuffix: 'Dr',
@@ -50,13 +50,13 @@ async function verify() {
     process.env.REPLIERS_API_KEY = 'mock-only';
     const [first, second] = await Promise.all([searchRepliers(filters), searchRepliers(filters)]);
     assert.equal(requests.length, 1);
-    assert.equal(requests[0].searchParams.get('city'), 'Austin');
+    assert.equal(requests[0].searchParams.get('city'), 'Santa Clara');
     assert.equal(requests[0].searchParams.has('maxPrice'), false);
     assert.equal(requests[0].searchParams.has('minBedrooms'), false);
     assert.deepEqual(first, [
       {
         id: 'r-A123',
-        area: 'North Loop',
+        area: 'Santa Clara',
         address: '21 Example Dr',
         price: 320000,
         beds: 2,
@@ -68,14 +68,14 @@ async function verify() {
     ]);
     first.pop();
     assert.equal(second.length, 1);
-    const local = { area: 'North Loop', beds: 2, maxPrice: 320000 };
+    const local = { area: 'South Bay', beds: 2, maxPrice: 320000 };
     await assert.rejects(searchRepliers(local), /busy/);
     now += 1000;
     assert.equal((await searchRepliers(local)).length, 1);
-    assert.equal(requests[1].searchParams.get('neighborhood'), local.area);
+    assert.deepEqual(requests[1].searchParams.getAll('city'), ['Santa Clara','Palo Alto','Sunnyvale','San Jose']);
     assert.equal(requests[1].searchParams.get('minBedrooms'), '2');
     assert.equal(requests[1].searchParams.get('maxPrice'), '320000');
-    for (const patch of [{ beds: 3 }, { maxPrice: 300000 }, { area: 'Riverside' }]) {
+    for (const patch of [{ beds: 3 }, { maxPrice: 300000 }, { area: 'New Jersey' }]) {
       now += 1000;
       assert.deepEqual(await searchRepliers({ ...local, ...patch }), []);
     }

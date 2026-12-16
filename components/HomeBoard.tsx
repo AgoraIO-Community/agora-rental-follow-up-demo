@@ -4,9 +4,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { RTMClient } from 'agora-rtm';
 import { Heart, CalendarDays, ArrowRight } from 'lucide-react';
 import { dollars, publisher, type Board, type Home } from '@/lib/homes';
+import { markets,zoneFor } from '@/lib/markets';
 import './homes.css';
 
-const storage = 'riley.search.v1';
+const storage = 'riley.search.v2';
 async function request(body: Record<string, unknown>) {
   const response = await fetch('/api/homes', {
     method: 'POST',
@@ -161,7 +162,10 @@ function HomePhoto({ home }: { home: Home }) {
       className="hm-photo"
       style={
         typeof photo === 'number'
-          ? {
+          ? photo>=6?{
+            backgroundImage:'url(/markets.png)',backgroundSize:'300% 400%',
+            backgroundPosition:((photo-6)%3)*50+'% '+Math.floor((photo-6)/3)*100/3+'%',
+          }:{
               backgroundImage: 'url(/homes.png)',
               backgroundSize: '200% 300%',
               backgroundPosition: (photo % 2) * 100 + '% ' + Math.floor(photo / 2) * 50 + '%',
@@ -182,7 +186,7 @@ export function HomeBoard({ model, locked }: { model: Model; locked: boolean }) 
     slot?: string;
     receipt?: string;
   }>();
-  if (!b) return <p role="status">{error || 'Opening Austin homes…'}</p>;
+  if (!b) return <p role="status">{error || 'Opening sample homes…'}</p>;
   const { panel, revision, filters, visits } = b;
   const act = (action: string, data: Record<string, unknown> = {}) => {
     setFirst('');
@@ -202,9 +206,9 @@ export function HomeBoard({ model, locked }: { model: Model; locked: boolean }) 
   }[panel];
   const compare = list.find((h) => h.id === first);
   return (
-    <section className="hm" aria-label="Austin home search">
+    <section className="hm" aria-label="Home search">
       <div className="hm-row">
-        <span className="hm-kicker">Austin, TX · {b.source}</span>
+        <span className="hm-kicker">{panel==='results'?filters.area+' · ':''}{b.source}</span>
         <div>
           {!locked && (b.searched || b.saved.length > 0 || visits.length > 0) && (
             <button disabled={busy} onClick={() => void finish()}>
@@ -233,19 +237,16 @@ export function HomeBoard({ model, locked }: { model: Model; locked: boolean }) 
       )}
       {panel === 'results' && (
         <form
-          key={JSON.stringify(filters)}
+          key={JSON.stringify(filters)+revision}
           onSubmit={(event) => {
             event.preventDefault();
             act('search', Object.fromEntries(new FormData(event.currentTarget)));
           }}
         >
           <label>
-            Area
-            <select name="area" defaultValue={filters.area}>
-              {['Austin', 'North Loop', 'Riverside', 'Mueller'].map((a) => (
-                <option key={a}>{a}</option>
-              ))}
-            </select>
+            City or region
+            <input type="search" list="hm-areas" aria-label="City or region" autoComplete="off" name="area" defaultValue={filters.area} maxLength={180} onFocus={e=>e.currentTarget.select()} placeholder="SF, San Jose…"/>
+            <datalist id="hm-areas">{markets.map(a=><option key={a} value={a}/>)}</datalist>
           </label>
           <label>
             Max price ($)
@@ -273,6 +274,15 @@ export function HomeBoard({ model, locked }: { model: Model; locked: boolean }) 
           </button>
         </form>
       )}
+      <div className="hm-markets" aria-label="Quick searches">
+        {['Bay Area','San Francisco','South Bay','Santa Clara','Palo Alto','Sunnyvale','San Jose','NY / NJ','New York City','New Jersey'].map(area=>
+          <button type="button" key={area} disabled={busy} aria-pressed={filters.area===area && panel==='results'} onClick={()=>act('search',{...filters,area})}>{area}</button>)}
+      </div>
+      {panel==='results' && b.searched && !list.length && <div className="hm-adjust">
+        <p role="status">No sample matches in {filters.area}. Try one change.</p>
+        {b.suggestions?.map((f,i)=><button key={i} onClick={()=>act('search',f)}>{f.area!==filters.area?'Include '+f.area:f.beds!==filters.beds?'Try '+f.beds+'+ beds':'Raise maximum to '+dollars(f.maxPrice)}</button>)}
+        <button onClick={()=>act('search',{area:filters.area,beds:0,maxPrice:0})}>Clear price and beds</button>
+      </div>}
       {follow && (
         <p className="hm-note">
           Last criteria · {filters.area} ·{' '}
@@ -309,7 +319,7 @@ export function HomeBoard({ model, locked }: { model: Model; locked: boolean }) 
               <HomePhoto home={v.home} />
               <div>
                 <span className="hm-kicker">Simulated viewing · {v.id}</span>
-                <h3>{v.home.address}</h3>
+                <h3>{v.home.address} · {v.home.area}</h3>
                 <p>{v.slot.label}</p>
                 <button onClick={() => act('times', { id: v.home.id })}>Change time</button>
                 <button
@@ -333,7 +343,7 @@ export function HomeBoard({ model, locked }: { model: Model; locked: boolean }) 
           <HomePhoto home={home} />
           <div>
             <h3>{home.address}</h3>
-            <p>30 minutes · Austin time · Simulated</p>
+            <p>30 minutes · {home.area} · {zoneFor(home.area)==='America/New_York'?'Eastern':'Pacific'} time · Simulated</p>
             {!b.slots.length && <p>No shared openings. Try another home or reset.</p>}
             {b.slots.map((slot) => (
               <button
@@ -357,13 +367,13 @@ export function HomeBoard({ model, locked }: { model: Model; locked: boolean }) 
       ) : (
         <>
           {compare && <p role="status">Select another home to compare with {compare.address}.</p>}
-          {!list.length && (
+          {!list.length && !(panel==="results"&&b.searched) && (
             <p role="status">
               {panel === 'saved'
                 ? 'Use the heart on any home to add it here.'
                 : b.searched
                   ? 'No matching sample homes. Try a different area, budget or bedroom count.'
-                  : 'Search the Austin sample catalog to get started.'}
+                  : 'Search the sample catalog to get started.'}
             </p>
           )}
           <div className={'hm-grid hm-' + panel}>

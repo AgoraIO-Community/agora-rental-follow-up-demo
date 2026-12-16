@@ -2,13 +2,15 @@
 
 ## 1. Overview
 
-Riley helps a prospective buyer find sample homes in Austin, compare listings and schedule a simulated tour. A second browser call picks up from the last completed search. No database, phone number or paid property service is required for the sample catalog.
+Riley helps a prospective buyer find sample homes in the Bay Area and NY/NJ, compare listings and schedule a simulated tour. A second browser call picks up from the last completed search. No database, phone number or paid property service is required for the sample catalog.
 
 ## 2. Try the Demo
 
-Choose **Talk to Riley** and ask for three-bedroom Austin homes under $200,000. End the call and select **Follow-up**, then **Start follow-up**. With the included catalog Riley asks about the empty result. Say “Raise the budget to $500,000.” Two homes match. Compare them, save one and ask for a tour. Confirm a time and end the call. Reload and start another follow-up to change the time. Use **Reset** to clear this browser's saved search.
+Choose **Talk to Riley** and ask for three-bedroom South Bay homes under $200,000. End the call and select **Follow-up**, then **Start follow-up**. With the included catalog Riley asks about the empty result. Say “Raise the budget to $1,500,000.” Two homes match. Compare them, save one and ask for a tour. Confirm a time and end the call. Reload and start another follow-up to change the time. Use **Reset** to clear this browser's saved search.
 
 Without a microphone, use the filters, cards and **Save for follow-up**. This also works after a search returns zero homes.
+
+Use a region, a city or a comma-separated list. Try “Santa Clara or San José”, then “Now show me New Jersey”. SF means San Francisco. Silicon Valley and South Bay share the four sample cities Santa Clara, Sunnyvale, Palo Alto and San Jose. The Bay Area adds SF. NY / NJ covers New York City, Jersey City, Hoboken and Montclair. Select an alternative after an empty search to change a single constraint. Always check the source label.
 
 ## 3. Architecture & Tech Stack
 
@@ -18,7 +20,7 @@ Next.js serves the UI and tools. Agora handles browser audio, speech recognition
 
 Use Node 24 and pnpm 9.15.9. For voice, enable Conversational AI and RTM on an Agora project. Set NEXT_PUBLIC_AGORA_APP_ID and server-only NEXT_AGORA_APP_CERTIFICATE. Set AGENT_TOOL_SERVER_URL to the public HTTPS origin of the same server. For local testing, run `ngrok http 3000` and paste its HTTPS origin without a path. Restart after configuration changes. Without this origin voice offers general guidance only.
 
-Leave REPLIERS_API_KEY empty for six fictional homes. A [Repliers sample key](https://help.repliers.com/en/article/accessing-our-sample-data-for-prototyping-purposes-14ddh9z/) switches searches to Austin sample sale listings. Coverage varies. A failed request preserves the previous results. These listings are for prototyping.
+Leave REPLIERS_API_KEY empty for 18 fictional homes. A [Repliers sample key](https://help.repliers.com/en/article/accessing-our-sample-data-for-prototyping-purposes-14ddh9z/) switches searches to sample sale listings in the requested cities. Coverage varies. A failed request preserves the previous results. These listings are for prototyping.
 
 ## 5. Quick Start
 
@@ -33,9 +35,9 @@ Open http://localhost:3000. Search and tour simulation work with the included da
 
 ## 6. How It Works
 
-The first run selects one of three [calendar scenarios](lib/viewing-scenarios). ViewingTimes intersects the showing agent and property windows in America/Chicago, then subtracts existing reservations. Booking, change and cancellation require confirmation and a current revision. Check the UI receipt before describing a successful change.
+The first run selects one of three [calendar scenarios](lib/viewing-scenarios). ViewingTimes intersects the showing agent and property windows in the property’s local Pacific or Eastern time zone, then subtracts existing reservations. Booking, change and cancellation require confirmation and a current revision. Check the UI receipt before describing a successful change.
 
-The server signs the completed search. The browser saves it in localStorage under `riley.search.v1`. It includes filters, matching properties, selection, favorites, simulated appointments and the calendar seed. It excludes phone numbers, audio, transcripts and tool credentials. The signature detects edits and provides no encryption. Anyone with browser access can inspect it. The snapshot expires seven days from the initial session. A new follow-up restores it with fresh tool credentials. Ending that call replaces the snapshot. If nothing matched, carry the criteria forward and ask which constraint to adjust. Never raise a budget silently.
+The server signs the completed search. The browser saves it in localStorage under `riley.search.v2`. It includes filters, matching properties, selection, favorites, simulated appointments and the calendar seed. It excludes phone numbers, audio, transcripts and tool credentials. The signature detects edits and provides no encryption. Anyone with browser access can inspect it. The snapshot expires seven days from the initial session. A new follow-up restores it with fresh tool credentials. Ending that call replaces the snapshot. If nothing matched, carry the criteria forward and ask which constraint to adjust. Never raise a budget silently.
 
 ## 7. Customize for Your Business
 
@@ -56,15 +58,15 @@ phone,inquiry_id
 ```json
 {
   "lead-01": {
-    "area": "North Loop", "maxPrice": 500000, "beds": 3,
+    "area": "Santa Clara", "maxPrice": 1500000, "beds": 3,
     "resultIds": ["h1"], "savedIds": ["h1"],
     "viewing": {
       "homeId": "h1", "address": "214 Linden Row",
-      "startsAt": "2027-01-14T14:00:00-06:00", "timeZone": "America/Chicago"
+      "startsAt": "2027-01-14T14:00:00-08:00", "timeZone": "America/Los_Angeles"
     }
   },
   "lead-02": {
-    "area": "Austin", "maxPrice": 200000, "beds": 3,
+    "area": "South Bay", "maxPrice": 200000, "beds": 3,
     "resultIds": [], "savedIds": [], "viewing": null
   }
 }

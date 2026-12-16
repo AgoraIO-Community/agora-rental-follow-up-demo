@@ -33,7 +33,7 @@ if (!contacts.length) throw Error('No matching contacts.');
 console.log(
   JSON.stringify(
     {
-      name: 'Austin follow-up preview',
+      name: 'South Bay follow-up preview',
       agent_id: 'REPLACE_AGENT_ID',
       transport: { type: 'telephony', from: ['REPLACE_NUMBER_ID'] },
       contacts,
