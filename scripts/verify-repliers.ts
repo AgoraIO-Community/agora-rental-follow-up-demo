@@ -72,7 +72,12 @@ async function verify() {
     await assert.rejects(searchRepliers(local), /busy/);
     now += 1000;
     assert.equal((await searchRepliers(local)).length, 1);
-    assert.deepEqual(requests[1].searchParams.getAll('city'), ['Santa Clara','Palo Alto','Sunnyvale','San Jose']);
+    assert.deepEqual(requests[1].searchParams.getAll('city'), [
+      'Santa Clara',
+      'Palo Alto',
+      'Sunnyvale',
+      'San Jose',
+    ]);
     assert.equal(requests[1].searchParams.get('minBedrooms'), '2');
     assert.equal(requests[1].searchParams.get('maxPrice'), '320000');
     for (const patch of [{ beds: 3 }, { maxPrice: 300000 }, { area: 'New Jersey' }]) {

@@ -1,4 +1,4 @@
-import {citiesFor,stateFor,parseArea} from './markets';
+import { citiesFor, stateFor, parseArea } from './markets';
 import type { Home } from './homes';
 
 type Filters = { area: string; maxPrice: number; beds: number };
@@ -23,7 +23,7 @@ function home(row: unknown, filters: Filters): Home | undefined {
   const details = record(listing.details);
   const city = parseArea(label(address.city));
   const state = label(address.state).toLowerCase();
-  const states = {CA:['ca','california'],NY:['ny','new york'],NJ:['nj','new jersey']};
+  const states = { CA: ['ca', 'california'], NY: ['ny', 'new york'], NJ: ['nj', 'new jersey'] };
   const price = numeric(listing.listPrice);
   const beds = numeric(details.numBedrooms);
   const baths = numeric(details.numBathrooms);
@@ -32,7 +32,9 @@ function home(row: unknown, filters: Filters): Home | undefined {
   if (
     listing.status !== 'A' ||
     label(listing.type).toLowerCase() !== 'sale' ||
-    !city || !citiesFor(filters.area).includes(city) || !states[stateFor(city)].includes(state) ||
+    !city ||
+    !citiesFor(filters.area).includes(city) ||
+    !states[stateFor(city)].includes(state) ||
     !price ||
     (filters.maxPrice && price > filters.maxPrice) ||
     beds === null ||
@@ -130,7 +132,8 @@ export async function searchRepliers(filters: Filters): Promise<Home[]> {
       'details.numBedrooms,details.numBathrooms,details.propertyType,details.sqft',
     ].join(','),
   });
-  for(const city of citiesFor(area)) params.append('city', city==='New York City'?'New York':city);
+  for (const city of citiesFor(area))
+    params.append('city', city === 'New York City' ? 'New York' : city);
   if (maxPrice) params.set('maxPrice', String(maxPrice));
   if (beds) params.set('minBedrooms', String(beds));
   const url = 'https://api.repliers.io/listings?' + params;

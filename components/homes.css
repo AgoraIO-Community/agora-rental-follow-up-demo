@@ -360,15 +360,49 @@ html.agent-ui-root .hm-stage .demo-welcome h2 {
     max-height: 280px;
   }
 }
-.hm-markets,.hm-adjust {display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 16px;}
-.hm .hm-markets button {margin:0;font-size:13px;padding:5px 11px;min-height:34px}
-.hm .hm-adjust button {margin:0;}
-.hm-adjust {background:#182432;border-radius:14px;padding:16px}
-.hm-adjust p {width:100%;margin-top:0}
-@media (max-width:580px){
- .hm form {grid-template-columns:1.2fr 1fr 54px;gap:8px}
- .hm form label:first-child {grid-column:1/-1}
- .hm form button {grid-column:3;padding-inline:4px}
- .hm-markets {flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}
- .hm-markets button {flex-shrink:0}
+.hm-markets,
+.hm-adjust {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 10px 0 16px;
+}
+.hm .hm-markets button {
+  margin: 0;
+  font-size: 13px;
+  padding: 5px 11px;
+  min-height: 34px;
+}
+.hm .hm-adjust button {
+  margin: 0;
+}
+.hm-adjust {
+  background: #182432;
+  border-radius: 14px;
+  padding: 16px;
+}
+.hm-adjust p {
+  width: 100%;
+  margin-top: 0;
+}
+@media (max-width: 580px) {
+  .hm form {
+    grid-template-columns: 1.2fr 1fr 54px;
+    gap: 8px;
+  }
+  .hm form label:first-child {
+    grid-column: 1/-1;
+  }
+  .hm form button {
+    grid-column: 3;
+    padding-inline: 4px;
+  }
+  .hm-markets {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+  .hm-markets button {
+    flex-shrink: 0;
+  }
 }

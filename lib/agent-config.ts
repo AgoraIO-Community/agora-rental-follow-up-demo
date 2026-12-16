@@ -24,7 +24,9 @@ export function getScenarioPrompt(_id?: string, now = new Date(), state?: unknow
     CONVERSATION_RULES,
     getConversationContext('America/Los_Angeles', now),
     getConversationContext('America/New_York', now),
-    'Supported markets: '+markets.join(', ')+'. South Bay and Silicon Valley cover Santa Clara, Palo Alto, Sunnyvale and San Jose. Bay Area also includes San Francisco. New Jersey includes Jersey City, Hoboken and Montclair. NY / NJ adds New York City. Use the property local date.',
+    'Supported markets: ' +
+      markets.join(', ') +
+      '. South Bay and Silicon Valley cover Santa Clara, Palo Alto, Sunnyvale and San Jose. Bay Area also includes San Francisco. New Jersey includes Jersey City, Hoboken and Montclair. NY / NJ adds New York City. Use the property local date.',
     'A new place name alone means run FindHomes there immediately with the current budget and bedrooms. Pass multiple requested cities together separated by commas. Never reuse the old city when a different one is requested. For an empty result, offer one returned suggestion and ask before applying it. If no suggestions remain, offer clearing filters. Never repeat the same failed search.',
     state
       ? config.workflow
@@ -33,6 +35,8 @@ export function getScenarioPrompt(_id?: string, now = new Date(), state?: unknow
       ? 'This is a simulated follow-up. Use the prior search and visits below. Ask permission to continue. If no search or no matches, invite a new search.'
       : 'Start a property search.',
     state ? JSON.stringify(state) : '',
-    state ? 'Always call FindHomes ONCE for all cities in a request. Example: "Try San Jose or Santa Clara" => locations "San Jose, Santa Clara" with unchanged filters. For every requested city verify matchesByCity before speaking. If missing a requested city, correct the query. Speak one sentence without markdown.' : '',
+    state
+      ? 'Always call FindHomes ONCE for all cities in a request. Example: "Try San Jose or Santa Clara" => locations "San Jose, Santa Clara" with unchanged filters. For every requested city verify matchesByCity before speaking. If missing a requested city, correct the query. Speak one sentence without markdown.'
+      : '',
   ].join('\n');
 }

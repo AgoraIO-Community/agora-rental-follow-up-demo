@@ -1,4 +1,4 @@
-import {cities,parseArea} from '../lib/markets';
+import { cities, parseArea } from '../lib/markets';
 import assert from 'node:assert/strict';
 import { start, run, snapshot, callbackLine, bind, searchSummary } from '../lib/home-session';
 import { POST } from '../app/api/homes/route';
@@ -7,27 +7,28 @@ import { NextRequest } from 'next/server';
 async function verify() {
   delete process.env.REPLIERS_API_KEY;
   const test = start().session;
-  const find = (area:string,beds=0,maxPrice=0)=>run(test,{action:'search',area,beds,maxPrice,revision:test.board.revision});
-  for(const city of cities){
+  const find = (area: string, beds = 0, maxPrice = 0) =>
+    run(test, { action: 'search', area, beds, maxPrice, revision: test.board.revision });
+  for (const city of cities) {
     await find(city);
-    assert.ok(test.board.results.length && test.board.results.every(h=>h.area===city));
+    assert.ok(test.board.results.length && test.board.results.every((h) => h.area === city));
   }
-  assert.equal(parseArea('San José, CA'),'San Jose');
+  assert.equal(parseArea('San José, CA'), 'San Jose');
   await find('SF');
-  assert.equal(test.board.results.length,3);
-  await find('San Jose or Santa Clara',3,1500000);
-  assert.equal(test.board.results.length,2);
-  assert.deepEqual(searchSummary(test.board).matchesByCity,{'San Jose':1,'Santa Clara':1});
+  assert.equal(test.board.results.length, 3);
+  await find('San Jose or Santa Clara', 3, 1500000);
+  assert.equal(test.board.results.length, 2);
+  assert.deepEqual(searchSummary(test.board).matchesByCity, { 'San Jose': 1, 'Santa Clara': 1 });
   await find('Silicon Valley');
-  assert.equal(new Set(test.board.results.map(h=>h.area)).size,4);
-  await find('Palo Alto',3,1500000);
-  assert.equal(test.board.results.length,0);
-  assert.ok(test.board.suggestions?.some(f=>f.area==='Bay Area'));
-  await find('NY/NJ',3,1500000);
-  assert.equal(test.board.results.length,2);
-  await run(test,{action:'times',id:test.board.results[0].id,revision:test.board.revision});
+  assert.equal(new Set(test.board.results.map((h) => h.area)).size, 4);
+  await find('Palo Alto', 3, 1500000);
+  assert.equal(test.board.results.length, 0);
+  assert.ok(test.board.suggestions?.some((f) => f.area === 'Bay Area'));
+  await find('NY/NJ', 3, 1500000);
+  assert.equal(test.board.results.length, 2);
+  await run(test, { action: 'times', id: test.board.results[0].id, revision: test.board.revision });
   assert.ok(test.board.slots[0].label.endsWith(' ET'));
-  await assert.rejects(find('Dallas'),/coverage/);
+  await assert.rejects(find('Dallas'), /coverage/);
   const initial = start();
   const search = { action: 'search', area: 'South Bay', beds: 3, maxPrice: 200000, revision: 0 };
   await run(initial.session, search);
