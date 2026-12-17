@@ -1,6 +1,7 @@
 'use client';
 
-import { ConversationPanel } from './agent-ui/conversation-panel';
+import { ChevronDown, ChevronUp, MessageSquareText } from 'lucide-react';
+import { ConversationPanel, highlightAddress } from './agent-ui/conversation-panel';
 import type { VoiceState } from './status';
 import { getScenarioPresentation } from '@/lib/presentation';
 
@@ -16,6 +17,8 @@ type Props = {
   agentUID: string;
   state?: VoiceState;
   hidden?: boolean;
+  discussedAddress?: string;
+  onToggle: () => void;
 };
 
 export function QuickstartTranscriptPanel({
@@ -24,25 +27,45 @@ export function QuickstartTranscriptPanel({
   agentUID,
   state = 'ready',
   hidden,
+  discussedAddress,
+  onToggle,
 }: Props) {
   const messages = currentInProgressMessage
     ? [...messageList, currentInProgressMessage]
     : messageList;
+  const latest = messages.findLast((message) => String(message.uid) === agentUID);
   return (
-    <ConversationPanel
-      id="scenario-transcript"
-      name={getScenarioPresentation().name}
-      pending={!!currentInProgressMessage}
-      voiceState={state}
-      hidden={hidden}
-      className="demo-conversation"
-      messages={messages.map((message) => ({
-        id: `${message.uid}-${message.turn_id ?? message.createdAt ?? 'current'}`,
-        role: String(message.uid) === agentUID ? 'agent' : 'user',
-        text: message.text?.trim() || '…',
-        createdAt: message.createdAt,
-        streaming: message === currentInProgressMessage,
-      }))}
-    />
+    <>
+      <button
+        className="hm-toggle"
+        onClick={onToggle}
+        aria-expanded={!hidden}
+        aria-controls="scenario-transcript"
+      >
+        <MessageSquareText />
+        Live transcript{hidden ? <ChevronDown /> : <ChevronUp />}
+      </button>
+      {hidden && (
+        <button className="hm-preview" aria-label="Expand transcript" onClick={onToggle}>
+          {latest?.text ? highlightAddress(latest.text, discussedAddress) : 'Show conversation'}
+        </button>
+      )}
+      <ConversationPanel
+        discussedAddress={discussedAddress}
+        id="scenario-transcript"
+        name={getScenarioPresentation().name}
+        pending={!!currentInProgressMessage}
+        voiceState={state}
+        hidden={hidden}
+        className="demo-conversation"
+        messages={messages.map((message) => ({
+          id: `${message.uid}-${message.turn_id ?? message.createdAt ?? 'current'}`,
+          role: String(message.uid) === agentUID ? 'agent' : 'user',
+          text: message.text?.trim() || '…',
+          createdAt: message.createdAt,
+          streaming: message === currentInProgressMessage,
+        }))}
+      />
+    </>
   );
 }

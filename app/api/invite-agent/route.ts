@@ -16,7 +16,7 @@ import { ConvoAITokenBuilder } from 'agora-token';
 import { ClientStartRequest, AgentResponse } from '@/types/conversation';
 import { TOKEN_LIFETIME_SECONDS } from '@/lib/agora';
 import { RUNTIME_PROFILE } from '@/lib/runtime-profile';
-import { getScenarioConfig, getScenarioPrompt } from '@/lib/agent-config';
+import { adviceGreeting, getScenarioConfig, getScenarioPrompt } from '@/lib/agent-config';
 import { getScenarioTools } from '@/lib/agent-tools';
 
 function requireEnv(name: string): string {
@@ -64,7 +64,11 @@ export async function POST(request: NextRequest) {
       filters: home.board.filters,
       searched: home.board.searched,
     } : undefined;
-    const greeting = home?.follow ? 'Hi, Riley here for your simulated follow-up. ' + callbackLine(home.board) : scenario.greeting;
+    const greeting = !initialSearch
+      ? adviceGreeting
+      : home?.follow
+        ? 'Hi, Riley here for your simulated follow-up. ' + callbackLine(home.board)
+        : scenario.greeting;
 
     // RTM identities span channels under one App ID. Browser UIDs are below 10,000,000.
     let agentUid: string;

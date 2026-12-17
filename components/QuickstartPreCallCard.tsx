@@ -1,97 +1,167 @@
 'use client';
 
-import { Loader2, Mic, House, CalendarClock, ClipboardCheck } from 'lucide-react';
-import { Button } from './ui/button';
+import {
+  Loader2,
+  Mic,
+  Search,
+  CalendarDays,
+  Columns2,
+  Heart,
+  MapPin,
+  CircleDollarSign,
+  BedDouble,
+} from 'lucide-react';
+import { Button } from '@/ui';
 import { Alert, AlertDescription } from './ui/alert';
-import { UseCaseRequestLink } from './DemoFeedback';
 import type { ScenarioPresentation } from '@/lib/presentation';
+import { dollars, type Board } from '@/lib/homes';
 
-const featureIcons = { house: House, calendarClock: CalendarClock, clipboardCheck: ClipboardCheck } as const;
-
-function ScenarioFeatures({ scenario }: { scenario: ScenarioPresentation }) {
-  return (
-    <>
-      {scenario.features.length ? (
-        <section
-          className="demo-features"
-          aria-label={scenario.featuresHeading}
-        >
-          <h3>
-            <span className="demo-feature-comparison">
-              {scenario.featuresHeading}
-            </span>
-          </h3>
-          <ul>
-            {scenario.features.map((feature) => {
-              const Icon = featureIcons[feature.icon];
-              return (
-                <li key={feature.title}>
-                  <Icon className="demo-feature-icon" aria-hidden="true" />
-                  {feature.title}
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      ) : null}
-      <div className="demo-built-with">
-        <span>Built with</span>
-        <ul aria-label="Technology stack">
-          {scenario.builtWith.map((technology) => (
-            <li key={technology}>{technology}</li>
-          ))}
-        </ul>
-      </div>
-    </>
-  );
+// Production analytics identifies the Build action by its call phase.
+export function PreCallBuildButton({ onBuild }: { onBuild: React.MouseEventHandler<HTMLButtonElement> }) {
+  return <Button variant="quiet" onClick={onBuild}>Build Now</Button>;
 }
 
 export function QuickstartPreCallCard({
   scenario,
+  board,
+  tools,
+  follow,
   isLoading,
-  disabled = false,
+  disabled,
   error,
   onStart,
-  onBuild,
-  onRequestUseCase,
 }: {
   scenario: ScenarioPresentation;
+  board?: Board;
+  tools: boolean;
+  follow: boolean;
   isLoading: boolean;
   disabled?: boolean;
   error: string | null;
   onStart: () => void;
-  onRequestUseCase: () => void;
-  onBuild: React.MouseEventHandler<HTMLButtonElement>;
 }) {
+  const adviceOnly = Boolean(board) && !tools;
+  const empty = follow && board?.searched && !board.results.length && !board.visits.length;
+  const tour = board?.visits[0];
+  const filters = board?.filters;
+  const intro = empty
+    ? 'Your last search had no matches. Tell Riley which filter you’d like to change.'
+    : !follow
+    ? scenario.summary
+    : tour
+    ? 'Your tour of ' +
+      tour.home.address +
+      ' is coming up. Review it or change the time with Riley.'
+    : 'Review your saved search or adjust your filters with Riley.';
   return (
-    <section className="demo-welcome">
-      <h2>{scenario.name}</h2>
-      <p className="demo-lead">{scenario.summary}</p>
-      <ScenarioFeatures scenario={scenario} />
-      <div className="demo-welcome-actions">
-        <Button
-          size="lg"
-          disabled={isLoading || disabled}
-          aria-busy={isLoading}
-          onClick={onStart}
-        >
-          {isLoading ? (
-            <Loader2 className="animate-spin" data-icon="inline-start" />
-          ) : (
-            <Mic data-icon="inline-start" />
-          )}
-          {isLoading ? 'Connecting…' : scenario.startLabel}
-        </Button>
-        <Button size="lg" variant="outline" onClick={onBuild}>Build Now</Button>
-      </div>
-      <UseCaseRequestLink onOpen={onRequestUseCase} />
-      <p className="demo-note">Microphone access required. Sessions end automatically after 10 minutes.</p>
-      <p className="demo-note">{scenario.boundaryShort}</p>
-      {error ? (
+    <section className="hm-welcome">
+      <h2>
+        {adviceOnly
+          ? 'Ask Riley for tips'
+          : empty
+          ? 'Let’s revisit your search'
+          : follow
+          ? 'Welcome back'
+          : 'Let’s find a home'}
+      </h2>
+      {adviceOnly ? (
+        <div className="hm-advice" role="status">
+          Voice tools are offline. Use the filters and cards to search, save homes and plan a
+          simulated tour.
+        </div>
+      ) : (
+        <p>{intro}</p>
+      )}
+      <button
+        className="hm-btn primary"
+        disabled={disabled || isLoading}
+        aria-busy={isLoading}
+        onClick={onStart}
+      >
+        {isLoading ? <Loader2 className="animate-spin" /> : <Mic />}
+        {isLoading
+          ? 'Connecting…'
+          : error
+          ? 'Retry call'
+          : follow && !adviceOnly
+          ? 'Start follow-up'
+          : 'Talk to Riley'}
+      </button>
+      {error && (
         <Alert variant="destructive">
           <AlertDescription>{error}</AlertDescription>
         </Alert>
-      ) : null}
+      )}
+      <small>Microphone required · 10-minute demo</small>
+      {adviceOnly ? (
+        <div className="hm-tips">
+          <h3>Try asking</h3>
+          <p>
+            <Search />
+            “How should I narrow down my home search?”
+          </p>
+          <p>
+            <Columns2 />
+            “What should I compare between two homes?”
+          </p>
+          <p>
+            <CalendarDays />
+            “What should I look for during a tour?”
+          </p>
+        </div>
+      ) : follow && !empty && filters && board ? (
+        <div className="hm-tips">
+          <h3>Saved on this device</h3>
+          <p>
+            <MapPin />
+            {filters.area} · {filters.maxPrice ? dollars(filters.maxPrice) + ' max' : 'Any price'} ·{' '}
+            {filters.beds ? filters.beds + '+ beds' : 'Any beds'}
+          </p>
+          <p>
+            <Heart />
+            {board.saved.length} saved {board.saved.length === 1 ? 'home' : 'homes'}
+          </p>
+          <p>
+            <CalendarDays />
+            {board.visits.length} upcoming {board.visits.length === 1 ? 'tour' : 'tours'}
+          </p>
+        </div>
+      ) : (
+        <div className="hm-tips">
+          <h3>Try asking</h3>
+          {empty ? (
+            <>
+              <p>
+                <CircleDollarSign />
+                “Raise my budget to $1.5 million.”
+              </p>
+              <p>
+                <MapPin />
+                “What other areas can we try?”
+              </p>
+              <p>
+                <BedDouble />
+                “What if I change the bedroom count?”
+              </p>
+            </>
+          ) : (
+            <>
+              <p>
+                <Search />
+                “Show me three-bedroom homes in South Bay under $1.5 million.”
+              </p>
+              <p>
+                <Columns2 />
+                “Which of these homes has more space?”
+              </p>
+              <p>
+                <CalendarDays />
+                “Can I tour this one on Thursday?”
+              </p>
+            </>
+          )}
+        </div>
+      )}
     </section>
   );
 }

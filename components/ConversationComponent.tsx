@@ -100,7 +100,7 @@ export default function ConversationComponent({
   rtmClient,
   onTokenWillExpire,
   onEndConversation,
-  onBuild,
+  discussedAddress,
   ending = false,
   sessionTimeRemaining = 600,
   startupError,
@@ -111,7 +111,15 @@ export default function ConversationComponent({
   const client = useRTCClient();
   const remoteUsers = useRemoteUsers();
   const [isEnabled, setIsEnabled] = useState(true);
-  const [conversationOpen, setConversationOpen] = useState(true);
+  const [conversationOpen, setConversationOpen] = useState(
+    () => !window.matchMedia('(max-width: 940px)').matches
+  );
+  useEffect(() => {
+    const compact = window.matchMedia('(max-width: 940px)');
+    const reset = () => setConversationOpen(!compact.matches);
+    compact.addEventListener('change', reset);
+    return () => compact.removeEventListener('change', reset);
+  }, []);
   const [micPending, setMicPending] = useState(false);
   const [isAgentConnected, setIsAgentConnected] = useState(false);
   const [isConnectionDetailsOpen, setIsConnectionDetailsOpen] = useState(false);
@@ -702,8 +710,10 @@ export default function ConversationComponent({
             aria-live="off"
             title="This session ends automatically after 10 minutes."
           >
-            Demo ends in {Math.floor(sessionTimeRemaining / 60).toString().padStart(2, '0')}:
-            {(sessionTimeRemaining % 60).toString().padStart(2, '0')}
+            {Math.floor(sessionTimeRemaining / 60)
+              .toString()
+              .padStart(2, '0')}
+            :{(sessionTimeRemaining % 60).toString().padStart(2, '0')} left
           </span>
           {sessionTimeRemaining <= 60 && (
             <span className="sr-only" role="status">
@@ -729,15 +739,9 @@ export default function ConversationComponent({
             agentUID={agentUID}
             state={voiceState}
             hidden={!conversationOpen}
+            discussedAddress={discussedAddress}
+            onToggle={() => setConversationOpen((open) => !open)}
           />
-          {!conversationOpen ? (
-            <div className="demo-hidden-transcript">
-              <p>Transcript is hidden.</p>
-              <button type="button" onClick={() => setConversationOpen(true)}>
-                Show conversation
-              </button>
-            </div>
-          ) : null}
         </>
       }
       audio={
@@ -757,11 +761,8 @@ export default function ConversationComponent({
           conversationId="scenario-transcript"
           onToggleVoice={handleMicToggle}
           onEnd={handleEndConversation}
-          onBuild={onBuild}
           onToggleConversation={() => setConversationOpen((open) => !open)}
-          devices={
-            <MicrophoneSelector localMicrophoneTrack={localMicrophoneTrack} />
-          }
+          devices={<MicrophoneSelector localMicrophoneTrack={localMicrophoneTrack} />}
         />
       }
     />

@@ -1,8 +1,8 @@
 'use client';
 
 import Image from 'next/image';
-import { ArrowUpRight } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { ArrowUpRight, Menu, CodeXml } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from './ui/button';
 import { DialogTrigger } from './ui/dialog';
 import type { ScenarioPresentation } from '@/lib/presentation';
@@ -11,11 +11,14 @@ export function ScenarioIdentity({
   scenario,
   onInspect,
   onFeedback,
+  buildAction,
 }: {
   scenario: ScenarioPresentation;
   onInspect: () => void;
   onFeedback: () => void;
+  buildAction: React.ReactNode;
 }) {
+  const [open, setOpen] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
   useEffect(() => {
     const header = headerRef.current;
@@ -24,7 +27,7 @@ export function ScenarioIdentity({
     const update = () =>
       shell.style.setProperty(
         '--demo-header-bottom',
-        `${Math.ceil(header.getBoundingClientRect().bottom + window.scrollY)}px`,
+        `${Math.ceil(header.getBoundingClientRect().bottom + window.scrollY)}px`
       );
     const observer = new ResizeObserver(update);
     observer.observe(header);
@@ -35,39 +38,46 @@ export function ScenarioIdentity({
     };
   }, []);
   return (
-    <header ref={headerRef} className="demo-header">
+    <header
+      ref={headerRef}
+      className="hm-header"
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') setOpen(false);
+      }}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+      }}
+    >
       <a className="demo-skip" href="#main-content">
         Skip to main content
       </a>
-      <div className="demo-brand-group">
+      <div className="hm-brand">
         <a
-          className="demo-brand"
+          className="hm-logo"
           href="https://www.agora.io/en/"
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Agora website (opens in a new tab)"
         >
-          <Image
-            src="/agora-logo.svg"
-            alt="Agora"
-            width={92}
-            height={32}
-            priority
-          />
+          <Image src="/agora-logo.svg" alt="Agora" width={92} height={32} priority />
         </a>
-        <div className="demo-identity">
+        <div className="hm-identity">
           <h1>{scenario.name}</h1>
           <p>{scenario.purpose}</p>
         </div>
       </div>
-      <nav className="demo-header-actions" aria-label="Demo tools">
+      <button
+        className="hm-menu"
+        aria-label="Demo tools"
+        aria-controls="hm-tools"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        <Menu />
+      </button>
+      <nav id="hm-tools" data-open={open} aria-label="Demo tools" onClick={() => setOpen(false)}>
         <DialogTrigger asChild>
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label="Open FAQ"
-            title="FAQ"
-          >
+          <Button variant="ghost" size="sm" aria-label="Open FAQ" title="FAQ">
             <span className="demo-tool-label">FAQ</span>
           </Button>
         </DialogTrigger>
@@ -99,6 +109,10 @@ export function ScenarioIdentity({
             View Recipe <ArrowUpRight aria-hidden="true" data-icon="inline-end" />
           </a>
         </Button>
+        <span className="hm-build">
+          <CodeXml aria-hidden="true" />
+          {buildAction}
+        </span>
       </nav>
     </header>
   );

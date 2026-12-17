@@ -16,7 +16,7 @@ import { getScenarioPresentation } from '../lib/presentation';
 function verifyTranscript() {
   const render = (
     messages: ConversationPanelProps['messages'],
-    voiceState: ConversationPanelProps['voiceState'],
+    voiceState: ConversationPanelProps['voiceState']
   ) =>
     renderToStaticMarkup(
       createElement(ConversationPanel, {
@@ -25,13 +25,13 @@ function verifyTranscript() {
         messages,
         voiceState,
         pending: false,
-      }),
+      })
     );
   for (const state of ['connecting', 'ready', 'ended'] as const) {
     assert.doesNotMatch(
       render([], state),
       /data-slot="message"/,
-      `Empty ${state} transcript rendered a speaker message`,
+      `Empty ${state} transcript rendered a speaker message`
     );
   }
   const messages: ConversationPanelProps['messages'] = [
@@ -44,6 +44,7 @@ function verifyTranscript() {
 }
 
 async function main() {
+  delete process.env.AGENT_TOOL_SERVER_URL;
   delete process.env.REDIS_URL;
   delete process.env.VERCEL_ENV;
   delete process.env.VERCEL;
@@ -55,7 +56,7 @@ async function main() {
   const landing = fs.readFileSync('components/LandingPage.tsx', 'utf8');
   assert.doesNotMatch(
     landing,
-    /api\/scenarios|shopping_session_id|event_session_id|followUpApi|useShopping|useFollowUps/,
+    /api\/scenarios|shopping_session_id|event_session_id|followUpApi|useShopping|useFollowUps/
   );
 
   process.env.NEXT_PUBLIC_AGORA_APP_ID = '0123456789abcdef0123456789abcdef';
@@ -84,13 +85,13 @@ async function main() {
         new NextRequest('http://localhost/api/invite-agent', {
           method: 'POST',
           body: JSON.stringify({ requester_id: 'voice-user', channel_name: 'voice-only-channel' }),
-        }),
+        })
       );
       const result = await response.json();
       assert.equal(
         response.status,
         200,
-        'A voice conversation must start without a business session: ' + JSON.stringify(result),
+        'A voice conversation must start without a business session: ' + JSON.stringify(result)
       );
       assert.equal(result.agent_id, 'conversation-only-agent');
       const actual = captured as unknown as Agent;
@@ -100,13 +101,30 @@ async function main() {
       assert.deepEqual((sessionOptions as { remoteUids: string[] }).remoteUids, ['voice-user']);
       assert.equal(actual.instructions, getScenarioPrompt(config.id));
     }
+    const offline = start();
+    const offlineResponse = await POST(
+      new NextRequest('http://localhost/api/invite-agent', {
+        method: 'POST',
+        body: JSON.stringify({
+          homeKey: offline.key,
+          requester_id: 'voice-user',
+          channel_name: 'offline',
+        }),
+      })
+    );
+    assert.equal(offlineResponse.status, 200);
+    const advice = captured as unknown as Agent;
+    assert.equal(advice.advancedFeatures?.enable_tools, false);
+    assert.doesNotMatch(String(advice.instructions), /FindHomes|ReadBoard/);
+    assert.match(String(advice.greeting), /general tips/i);
+
     process.env.AGENT_TOOL_SERVER_URL = 'https://demo.example.org';
     const { key } = start();
     const response = await POST(
       new NextRequest('http://localhost/api/invite-agent', {
         method: 'POST',
         body: JSON.stringify({ homeKey: key, requester_id: 'voice-user', channel_name: 'channel' }),
-      }),
+      })
     );
     assert.equal(response.status, 200);
     const actual = captured as unknown as Agent;
@@ -125,11 +143,11 @@ async function main() {
           requester_id: 'voice-user',
           channel_name: 'expiring',
         }),
-      }),
+      })
     );
     assert.equal(rejected.status, 410);
     assert.equal(expiring.session.voice, undefined);
-    assert.equal(starts, 3);
+    assert.equal(starts, 4);
   } finally {
     Agent.prototype.createSession = originalCreate;
     if (originalOrigin === undefined) delete process.env.TOP_TEN_SCENARIO_TOOL_BASE_URL;
