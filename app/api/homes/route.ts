@@ -43,7 +43,7 @@ export async function POST(req: NextRequest) {
         return expired();
       board = session.board;
       if (browser && body.action === 'viewingTurn') {
-        const ok = recordViewingTurn(session, body.channel, body.revision, body.signal);
+        const ok = recordViewingTurn(session, body.channel, body.revision, body.signal, body.replyId);
         return respond({ ok }, ok ? 200 : 409);
       }
       if (browser && body.action === 'finish') {
@@ -59,11 +59,14 @@ export async function POST(req: NextRequest) {
     const delivered =
       body.action !== 'read' && result.channel ? await publishBoard(result.channel) : undefined;
     if (result.outcome === 'confirmation_required') {
+      const preparing = body.action !== 'confirmViewing' && body.confirmed === undefined;
       return respond({
         ok: false,
+        prepared: true,
+        status: 'confirmation_required',
         delivered,
-        error:
-          'Confirmation required. No change made. Read the pending address, date, time and zone aloud, ask for confirmation, then STOP. Wait for a new yes before retrying.',
+        error: preparing ? undefined : 'Confirmation required. No change made.',
+        next: 'Nothing has been booked, moved or cancelled yet. Ask ONLY: "Should I [book/reschedule/cancel] the simulated tour at [address] on [date] from [start] to [end] [zone]?" Then wait for a separate yes.',
         board: context(result.board),
       });
     }

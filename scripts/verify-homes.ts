@@ -87,6 +87,54 @@ async function verifyVoiceConsent() {
   assert.equal(board.visits.length, 0);
 }
 
+async function verifyVoiceDrafts() {
+  const { session } = start();
+  const board = session.board;
+  bind(session, 'callback');
+  const request = (action: string, args: object = {}) =>
+    run(session, { action, revision: board.revision, ...args }, 'voice');
+  const confirm = () => run(session, { action: 'confirmViewing' }, 'voice');
+  const signal = (type: 'recap' | 'accepted' | 'clear', replyId?: string) =>
+    recordViewingTurn(session, 'callback', board.revision, type, replyId);
+
+  await assert.rejects(confirm(), /No pending/);
+  await request('times', { id: 'h1' });
+  const [first, second] = board.slots;
+  await request('book', { id: 'h1', slot: first.id });
+  signal('recap');
+  signal('accepted', 'one');
+  signal('clear', 'one');
+  signal('accepted', 'different');
+  assert.equal(await confirm(), 'confirmation_required');
+  assert.equal(board.visits.length, 0);
+  signal('recap');
+  signal('accepted', 'two');
+  await confirm();
+  const receipt = board.visits[0].id;
+
+  await request('times', { id: 'h1' });
+  await assert.rejects(request('change', { receipt: 'missing', slot: second.id }));
+  await request('change', { receipt, slot: second.id });
+  assert.equal(context(board).pendingViewing?.id, 'h1');
+  assert.equal(board.visits[0].slot.id, first.id);
+  signal('recap');
+  const committing = confirm();
+  signal('accepted', 'three');
+  await committing;
+  assert.equal(board.visits[0].id, receipt);
+  assert.equal(board.visits[0].slot.id, second.id);
+
+  await request('cancel', { receipt });
+  signal('recap');
+  signal('accepted', 'four');
+  signal('clear', 'four');
+  assert.ok(!session.consent?.accepted);
+  signal('accepted', 'four');
+  await confirm();
+  assert.equal(board.visits.length, 0);
+  await assert.rejects(confirm(), /No pending/);
+}
+
 async function verifySelections() {
   const session = start().session;
   const b = session.board;
@@ -199,6 +247,7 @@ async function verify() {
   delete process.env.VERCEL;
   delete process.env.REPLIERS_API_KEY;
   await verifyVoiceConsent();
+  await verifyVoiceDrafts();
   await verifySelections();
   await verifyTimeBoundaries();
   const test = start().session;

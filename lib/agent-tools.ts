@@ -1,6 +1,14 @@
 import { markets } from './markets';
 import type { LlmTool } from 'agora-agents';
 
+const fieldDescriptions: Record<string, string> = {
+  locations: 'All places from the latest request in ONE string. Example: "San Jose, Santa Clara". Never split a multi-city request into separate calls.',
+  id: 'Listing ID from the board, for example h1.',
+  receipt: 'Exact receipt from the matching entry in board.visits. Copy its receipt value, never the street address.',
+  slot: 'Exact id of the chosen opening from board.slots.',
+  revision: 'Latest board.revision returned by the tools.',
+};
+
 export function toolOrigin() {
   const configured = process.env.AGENT_TOOL_SERVER_URL?.trim();
   if (configured) return configured;
@@ -19,17 +27,8 @@ export function getScenarioTools(key?: string, voice?: string): LlmTool[] {
       fields.map((field) => [
         field,
         {
-          ...(field === 'locations'
-            ? {
-                description:
-                  'All places from the latest request in ONE string. Example: "San Jose, Santa Clara". Never split a multi-city request into separate calls.',
-              }
-            : {}),
-          type: ['revision', 'beds', 'maxPrice'].includes(field)
-            ? 'integer'
-            : field === 'confirmed'
-              ? 'boolean'
-              : 'string',
+          description: fieldDescriptions[field],
+          type: ['revision', 'beds', 'maxPrice'].includes(field) ? 'integer' : 'string',
         },
       ]),
     );
@@ -91,20 +90,26 @@ export function getScenarioTools(key?: string, voice?: string): LlmTool[] {
     tool(
       'BookViewing',
       'book',
-      'Prepare a simulated tour with confirmed=false. Only use true after a spoken recap and a separate yes. Use home id and exact slot id.',
-      ['id', 'slot', 'confirmed', 'revision'],
+      'Prepare a new tour immediately when the shopper picks a time, including a relative choice. Display the draft before reading it back.',
+      ['id', 'slot', 'revision'],
     ),
     tool(
       'ChangeViewing',
       'change',
-      'Prepare a move with confirmed=false using receipt id and new slot. Only use true after a spoken recap and a separate yes.',
-      ['receipt', 'id', 'slot', 'confirmed', 'revision'],
+      'Prepare a reschedule before speaking. Match the existing tour in board.visits and choose a new opening from ViewingTimes.',
+      ['receipt', 'slot', 'revision'],
     ),
     tool(
       'CancelViewing',
       'cancel',
-      'Prepare cancellation with confirmed=false. Only use true after a spoken recap and a separate yes.',
-      ['receipt', 'confirmed', 'revision'],
+      'First step for any request to cancel a tour. Use the receipt from the latest visits to show the cancellation draft before reading it back.',
+      ['receipt', 'revision'],
+    ),
+    tool(
+      'ConfirmViewing',
+      'confirmViewing',
+      'Commit the current pending tour, reschedule or cancellation only after reading back that draft and hearing a separate explicit yes.',
+      [],
     ),
   ];
 }

@@ -18,7 +18,7 @@ export type Session = Search & {
   activeUntil?: number;
   voiceUntil?: number;
   voice?: string;
-  consent?: { revision: number; accepted: boolean; until: number; notify?: () => void };
+  consent?: { revision: number; accepted: boolean; until: number; replyId?: string; notify?: () => void };
   channel?: string;
   last?: string;
 };
@@ -135,12 +135,14 @@ export function recordViewingTurn(
   channel: string,
   revision: number,
   signal: ViewingSignal,
+  replyId?: string,
 ) {
   if (
     !session.voice ||
     session.channel !== channel ||
     !session.board.pendingViewing ||
     session.board.revision !== revision ||
+    (replyId !== undefined && (typeof replyId !== 'string' || !replyId || replyId.length > 128)) ||
     (session.voiceUntil ?? 0) <= Date.now()
   )
     return false;
@@ -150,12 +152,18 @@ export function recordViewingTurn(
   if (signal === 'recap') {
     session.consent = { revision, accepted: false, until: Date.now() + 60000 };
   } else if (
-    signal === 'accepted' &&
     last?.revision === revision &&
-    !last.accepted &&
+    (last.replyId === undefined || last.replyId === replyId) &&
     last.until > Date.now()
   ) {
-    session.consent = { revision, accepted: true, until: Date.now() + 15000 };
+    // A transcript can be revised within one reply. A correction revokes the
+    // grant immediately. Only the same reply may complete that recap again.
+    if (signal === 'clear' && replyId) {
+      session.consent = { revision, accepted: false, until: last.until, replyId };
+    } else if (signal === 'accepted' && (!last.accepted || replyId)) {
+      const until = Math.min(last.until, Date.now() + 15000);
+      session.consent = { revision, accepted: true, until, replyId };
+    }
   }
   return true;
 }
@@ -182,9 +190,16 @@ export function context(b: Board) {
     selected: selected.map(compact),
     comparisonStart: b.comparisonStart,
     pendingViewing: b.pendingViewing,
+    prepared: Boolean(b.pendingViewing),
     saved: b.saved.map(compact),
-    visits: b.visits.map((v) => ({ id: v.id, home: compact(v.home), slot: v.slot })),
+    visits: b.visits.map((v) => ({ id: v.id, receipt: v.id, home: compact(v.home), slot: v.slot })),
     slots: b.slots,
+    next:
+      b.panel === 'times' && b.slots.length && !b.pendingViewing
+        ? 'Offer two openings at most. When the user picks one, call ' +
+          (b.visits.some((v) => v.home.id === b.focus[0]?.id) ? 'ChangeViewing' : 'BookViewing') +
+          ' with the chosen slot id before reading it back. Wait for pendingViewing.'
+        : undefined,
   };
 }
 export function searchSummary(b: Board) {
@@ -256,7 +271,23 @@ export async function run(
   waitForReply?: () => Promise<void>,
 ) {
   const b = session.board;
-  const { action, id, revision } = input;
+  if (source === 'voice' && input.action === 'confirmViewing') {
+    const draft = b.pendingViewing;
+    if (!draft) throw Error('No pending tour. Read the board and prepare the requested action.');
+    input = {
+      action: draft.action,
+      id: draft.id,
+      receipt: draft.receipt,
+      slot: draft.slot.id,
+      revision: b.revision,
+      confirmed: true,
+    };
+  }
+  const { action, revision } = input;
+  const id =
+    action === 'change' && source === 'voice'
+      ? b.visits.find((visit) => visit.id === input.receipt)?.home.id
+      : input.id;
   if (action === 'read') {
     touch(session);
     return;
@@ -266,6 +297,7 @@ export async function run(
   const recap = session.consent;
   if (
     source === 'voice' &&
+    (input.confirmed === true || input.confirmed === 'true') &&
     (action === 'book' || action === 'change' || action === 'cancel') &&
     recap &&
     !recap.accepted &&
@@ -457,14 +489,21 @@ export async function run(
     case 'change':
     case 'cancel': {
       const consent = session.consent;
+      const confirmed = input.confirmed === true || input.confirmed === 'true';
+      const pending = b.pendingViewing;
+      const matches =
+        pending?.action === action &&
+        (action === 'book' || pending.receipt === input.receipt) &&
+        (action === 'cancel' || (pending.id === id && pending.slot.id === input.slot));
       if (
         source === 'voice' &&
-        (!b.pendingViewing ||
+        (!confirmed ||
+          !pending ||
           !consent?.accepted ||
           consent.revision !== b.revision ||
           consent.until <= Date.now())
       ) {
-        if (!b.pendingViewing) {
+        if (!pending || (!confirmed && !matches)) {
           if (action === 'cancel') {
             const visit = b.visits.find((v) => v.id === input.receipt);
             if (!visit) throw Error('Unknown viewing.');
@@ -486,15 +525,8 @@ export async function run(
         }
         return 'confirmation_required';
       }
-      if (input.confirmed !== true && input.confirmed !== 'true')
-        throw Error('Explicit confirmation required.');
-      const pending = b.pendingViewing;
-      if (
-        pending &&
-        (pending.action !== action ||
-          (action !== 'book' && pending.receipt !== input.receipt) ||
-          (action !== 'cancel' && (pending.id !== id || pending.slot.id !== input.slot)))
-      )
+      if (!confirmed) throw Error('Explicit confirmation required.');
+      if (pending && !matches)
         throw Error(
           'The selected viewing changed. Review the current selection and confirm again.',
         );

@@ -63,7 +63,19 @@ function TranscriptScrollRestoration({
   return null;
 }
 
-export function highlightAddress(text: string, address?: string) {
+export function renderAgentText(rawText: string, address?: string) {
+  // Restore compacted list and field boundaries only for display, before address highlighting.
+  const text = rawText
+    .replace(/\*\*/g, '')
+    .replace(/(^|:|\b[PE]T)[ \t]*[-*•][ \t]+/gm, '$1\n')
+    .replace(/:[ \t]*1[.)][ \t]+(?=.*\b[PE]T[ \t]*2[.)][ \t])/g, ':\n')
+    .replace(/(^|\b[PE]T)[ \t]*\d+[.)][ \t]+/gm, '$1\n')
+    .replace(/\*([^*\n]+)\*/g, '$1')
+    .replace(/([A-Za-z]),(?=\d)/g, '$1, ')
+    .replace(/(\S)(?=(?:Address|Date|Time|Price|Bedrooms?|Bathrooms?|Square Feet|Features?):)/g, '$1\n')
+    .replace(/\b([PE]T)(?=[A-Z][a-z])/g, '$1. ')
+    .trim();
+
   if (!address) return text;
   const at = text.toLowerCase().indexOf(address.toLowerCase());
   if (at < 0) return text;
@@ -170,7 +182,7 @@ export function ConversationPanel({
                           >
                             <BubbleContent>
                               {message.role === 'agent'
-                                ? highlightAddress(message.text, discussedAddress)
+                                ? renderAgentText(message.text, discussedAddress)
                                 : message.text}
                             </BubbleContent>
                           </Bubble>

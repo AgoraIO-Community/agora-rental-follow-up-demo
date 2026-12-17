@@ -63,6 +63,12 @@ export async function POST(request: NextRequest) {
       revision: home.board.revision,
       filters: home.board.filters,
       searched: home.board.searched,
+      visits: home.board.visits.map(({ id, home, slot }) => ({
+        receipt: id,
+        listingId: home.id,
+        address: home.address,
+        time: slot.label,
+      })),
     } : undefined;
     const greeting = !initialSearch
       ? adviceGreeting

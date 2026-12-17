@@ -41,6 +41,35 @@ function verifyTranscript() {
   const transcript = render(messages, 'listening');
   assert.equal(transcript.split('data-slot="message"').length - 1, messages.length);
   for (const message of messages) assert.ok(transcript.includes(message.text));
+
+  const saved = 'One home:- **214 Linden Row**Price: $1,465,000Bedrooms: 3Bathrooms: 2';
+  const times = 'Tours:1. **Friday** at 2:00 PM PT2. **Friday** at 2:30 PM PTWould you like one?';
+  const facts = 'Beds: 1. Baths: 2. Price: $1.5 million. Tour at 2:30. Interested?';
+  const formatted = render(
+    [
+      { id: '3', role: 'agent', text: saved },
+      { id: '4', role: 'agent', text: times },
+      { id: '5', role: 'agent', text: facts },
+      { id: '6', role: 'user', text: '**Friday** at 2:30.' },
+      { id: '7', role: 'agent', text: 'Times:- **Fri** at 3 PM PT- **Sun** at 4 PM PT' },
+      { id: '8', role: 'agent', text: '3 bedrooms,2 baths and 1,580 square feet.' },
+      { id: '9', role: 'agent', text: 'Times:1. **10 AM PT**2. **3 PM PT**Which time?' },
+      { id: '10', role: 'agent', text: 'Details:**Address:** Santa Clara**Date:** Dec 18**Time:** 10 AM' },
+    ],
+    'ended'
+  );
+  assert.ok(
+    formatted.includes('One home:\n214 Linden Row\nPrice: $1,465,000\nBedrooms: 3\nBathrooms: 2')
+  );
+  assert.ok(
+    formatted.includes('Tours:\nFriday at 2:00 PM PT\nFriday at 2:30 PM PT. Would you like one?')
+  );
+  assert.ok(formatted.includes(facts));
+  assert.ok(formatted.includes('**Friday** at 2:30.'));
+  assert.ok(formatted.includes('Times:\nFri at 3 PM PT\nSun at 4 PM PT'));
+  assert.ok(formatted.includes('3 bedrooms, 2 baths and 1,580 square feet.'));
+  assert.ok(formatted.includes('Times:\n10 AM PT\n3 PM PT. Which time?'));
+  assert.ok(formatted.includes('Details:\nAddress: Santa Clara\nDate: Dec 18\nTime: 10 AM'));
 }
 
 async function main() {
@@ -129,7 +158,13 @@ async function main() {
     assert.equal(response.status, 200);
     const actual = captured as unknown as Agent;
     assert.equal(actual.advancedFeatures?.enable_tools, true);
-    assert.equal(actual.llm?.tools?.length, 12);
+    const tools = actual.llm?.tools ?? [];
+    const parameters = (name: string) =>
+      tools.find((tool) => tool.function.name === name)?.function.parameters;
+    assert.deepEqual(parameters('ChangeViewing')?.required, ['receipt', 'slot', 'revision']);
+    assert.deepEqual(parameters('CancelViewing')?.required, ['receipt', 'revision']);
+    assert.deepEqual(parameters('ConfirmViewing')?.required, []);
+    assert.equal(tools.length, 13);
     assert.match(String(actual.instructions), /FindHomes/);
     assert.match(String(actual.instructions), /"revision":0/);
     assert.doesNotMatch(String(actual.instructions), /214 Linden Row|"results":/);

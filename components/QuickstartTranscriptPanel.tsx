@@ -1,7 +1,7 @@
 'use client';
 
 import { ChevronDown, ChevronUp, MessageSquareText } from 'lucide-react';
-import { ConversationPanel, highlightAddress } from './agent-ui/conversation-panel';
+import { ConversationPanel, renderAgentText } from './agent-ui/conversation-panel';
 import type { VoiceState } from './status';
 import { getScenarioPresentation } from '@/lib/presentation';
 
@@ -47,7 +47,7 @@ export function QuickstartTranscriptPanel({
       </button>
       {hidden && (
         <button className="hm-preview" aria-label="Expand transcript" onClick={onToggle}>
-          {latest?.text ? highlightAddress(latest.text, discussedAddress) : 'Show conversation'}
+          {latest?.text ? renderAgentText(latest.text, discussedAddress) : 'Show conversation'}
         </button>
       )}
       <ConversationPanel

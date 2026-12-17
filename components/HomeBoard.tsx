@@ -159,29 +159,33 @@ export function useHomes(
   const lastTurn = useRef('');
   const lastReply = useRef('');
   const turns = useRef(Promise.resolve());
+  const message = messages.at(-1)?.streaming ? messages.at(-2) : messages.at(-1);
   useEffect(() => {
-    const message = messages.at(-1)?.streaming ? messages.at(-2) : messages.at(-1);
     if (!channel || !message || !board) return;
     // A completed reply also reconciles a missed board notification.
     if (message.role === 'agent' && lastReply.current !== channel + message.id) {
       lastReply.current = channel + message.id;
       if (!board.pendingViewing) void send('read');
     }
-    if (!board.pendingViewing) return;
-    const signal = viewingSignal(board, message);
-    if (!signal) return;
-    // The toolkit can append sentences to a turn after its first final segment.
-    const turn = [channel, message.role, message.id, signal].join('/');
+  }, [board, channel, message, send]);
+
+  const signal = board && message && viewingSignal(board, message);
+  const revision = board?.revision;
+  const messageId = message?.id;
+  const role = message?.role;
+  useEffect(() => {
+    if (!channel || !signal || !messageId || revision === undefined) return;
+    const turn = [channel, revision, role, messageId, signal].join('/');
     if (turn === lastTurn.current) return;
-    lastTurn.current = turn;
     const body = {
       action: 'viewingTurn',
       key: key.current,
       channel,
-      revision: board.revision,
+      revision,
+      replyId: role === 'user' ? messageId : undefined,
       signal,
     };
-    turns.current = turns.current.then(async () => {
+    const report = async () => {
       if (key.current !== body.key) return;
       try {
         const result = await request(body);
@@ -190,8 +194,16 @@ export function useHomes(
       } catch {
         setFailure({ message: 'Voice confirmation unavailable. Review your choice on the page.' });
       }
-    });
-  }, [board, channel, messages, send]);
+    };
+    const enqueue = () => {
+      lastTurn.current = turn;
+      turns.current = turns.current.then(report);
+    };
+    // The toolkit can revise a final "Yes" into a longer answer. Revoke immediately.
+    if (signal !== 'accepted') return enqueue();
+    const timer = setTimeout(enqueue, 650);
+    return () => clearTimeout(timer);
+  }, [channel, revision, role, messageId, signal, send]);
   useEffect(() => {
     try {
       saved.current = localStorage.getItem(storage) ?? '';
