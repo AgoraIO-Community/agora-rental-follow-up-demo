@@ -33,6 +33,7 @@ export interface ConversationPanelProps {
   name: string;
   messages: TranscriptMessage[];
   pending: boolean;
+  discussedAddress?: string;
 
   voiceState?: VoiceState;
   hidden?: boolean;
@@ -62,6 +63,19 @@ function TranscriptScrollRestoration({
   return null;
 }
 
+export function highlightAddress(text: string, address?: string) {
+  if (!address) return text;
+  const at = text.toLowerCase().indexOf(address.toLowerCase());
+  if (at < 0) return text;
+  return (
+    <>
+      {text.slice(0, at)}
+      <mark className="hm-highlight">{text.slice(at, at + address.length)}</mark>
+      {text.slice(at + address.length)}
+    </>
+  );
+}
+
 export function ConversationPanel({
   id,
   name,
@@ -71,6 +85,7 @@ export function ConversationPanel({
   hidden,
   className,
   agentRun,
+  discussedAddress,
 }: ConversationPanelProps) {
   // Layout changes may move scrollTop; only user input should pause following.
   const following = useRef(true);
@@ -129,7 +144,7 @@ export function ConversationPanel({
                       >
                         <MessageContent>
                           <MessageHeader>
-                            {message.role === 'user' ? 'You' : 'Assistant'}
+                            {message.role === 'user' ? 'You' : 'Riley'}
                             {message.createdAt && (
                               <time
                                 className="ml-2 font-normal"
@@ -153,7 +168,11 @@ export function ConversationPanel({
                             }
                             align={message.role === 'user' ? 'end' : 'start'}
                           >
-                            <BubbleContent>{message.text}</BubbleContent>
+                            <BubbleContent>
+                              {message.role === 'agent'
+                                ? highlightAddress(message.text, discussedAddress)
+                                : message.text}
+                            </BubbleContent>
                           </Bubble>
                         </MessageContent>
                       </Message>

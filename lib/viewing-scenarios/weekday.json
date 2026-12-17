@@ -1,0 +1,28 @@
+{
+  "scenario": "weekday",
+  "slotMinutes": 30,
+  "agentWindows": [
+    {
+      "dayOffset": 1,
+      "start": "09:00",
+      "end": "12:00"
+    },
+    {
+      "dayOffset": 2,
+      "start": "14:00",
+      "end": "17:00"
+    }
+  ],
+  "propertyWindows": [
+    {
+      "dayOffset": 1,
+      "start": "10:00",
+      "end": "11:00"
+    },
+    {
+      "dayOffset": 2,
+      "start": "15:30",
+      "end": "16:30"
+    }
+  ]
+}

@@ -38,7 +38,7 @@ export interface ConversationComponentProps {
   rtmClient: RTMClient;
   onTokenWillExpire: (uid: string) => Promise<AgoraRenewalTokens>;
   onEndConversation: () => void | Promise<void>;
-  onBuild: import('react').MouseEventHandler<HTMLButtonElement>;
+  discussedAddress?: string;
   ending?: boolean;
   sessionTimeRemaining?: number;
   startupError?: string;

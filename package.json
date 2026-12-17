@@ -1,7 +1,7 @@
 {
   "name": "agora-rental-follow-up-demo",
-  "version": "0.1.10",
-  "description": "Explore fictional Austin rentals, compare housing preferences and walk through a simulated viewing.",
+  "version": "0.1.11",
+  "description": "Search Bay Area and NY/NJ sample homes, simulate tours and resume an inquiry by voice.",
   "private": true,
   "engines": {
     "node": "24.x"
@@ -19,10 +19,11 @@
     "verify:scenario": "node --import tsx scripts/verify-scenario.ts",
     "verify:template": "node scripts/verify-template.mjs",
     "verify:docker": "node scripts/verify-docker.mjs",
+    "test:redis": "node --import tsx scripts/test-redis.ts",
     "verify:feedback": "node --import tsx scripts/verify-feedback.ts",
     "verify:signal": "node --import tsx scripts/verify-signal-states.ts",
     "verify:inspection": "node --import tsx scripts/verify-inspection.ts",
-    "verify:conversation": "node --import tsx scripts/verify-conversation-only.ts",
+    "verify:conversation": "node --import tsx scripts/verify-agent.ts && node --import tsx scripts/verify-homes.ts && node --import tsx scripts/verify-repliers.ts && node scripts/verify-callbacks.mjs",
     "npm:build": "node scripts/npm/build.mjs",
     "npm:test": "node scripts/npm/test.mjs"
   },
@@ -39,6 +40,7 @@
     "autoprefixer": "^10.4.20",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "ioredis": "^5.11.1",
     "lucide-react": "^0.454.0",
     "next": "^16.4.6",
     "react": "^19.0.0",

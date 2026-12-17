@@ -1,3 +1,7 @@
+import { bind, callbackLine } from '@/lib/home-session';
+import { updateHome } from '@/lib/home-store';
+import { StoreUnavailable } from '@/lib/home-redis';
+import { callWindowMs } from '@/lib/homes';
 import { randomInt } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import {
@@ -12,7 +16,7 @@ import { ConvoAITokenBuilder } from 'agora-token';
 import { ClientStartRequest, AgentResponse } from '@/types/conversation';
 import { TOKEN_LIFETIME_SECONDS } from '@/lib/agora';
 import { RUNTIME_PROFILE } from '@/lib/runtime-profile';
-import { getScenarioConfig, getScenarioPrompt } from '@/lib/agent-config';
+import { adviceGreeting, getScenarioConfig, getScenarioPrompt } from '@/lib/agent-config';
 import { getScenarioTools } from '@/lib/agent-tools';
 
 function requireEnv(name: string): string {
@@ -25,7 +29,7 @@ export async function POST(request: NextRequest) {
   try {
     // --- 1. Parse request ---
 
-    const body: ClientStartRequest = await request.json();
+    const body: ClientStartRequest & {homeKey?:string} = await request.json();
     const { requester_id, channel_name } = body;
 
     // Validate required env vars on first request so misconfiguration surfaces
@@ -45,7 +49,26 @@ export async function POST(request: NextRequest) {
     // AgoraClient authenticates API calls to the Agora Conversational AI service.
     // area: change to Area.EU or Area.AP for European or Asia-Pacific deployments.
     const scenario = getScenarioConfig();
-    const scenarioTools = getScenarioTools();
+    const key = body.homeKey;
+    const home = key ? await updateHome(key, (session) => {
+      if (session.expires - Date.now() < callWindowMs) return null;
+      const tools = getScenarioTools(key, bind(session, channel_name));
+      return { board: session.board, follow: session.follow, tools };
+    }) : undefined;
+    if (key && home === undefined) return NextResponse.json({error:'Refresh your search.'},{status:410});
+    if (home === null)
+      return NextResponse.json({ error: 'This search expires soon. Start a new search.' }, { status: 410 });
+    const scenarioTools = home?.tools ?? [];
+    const initialSearch = home && scenarioTools.length ? {
+      revision: home.board.revision,
+      filters: home.board.filters,
+      searched: home.board.searched,
+    } : undefined;
+    const greeting = !initialSearch
+      ? adviceGreeting
+      : home?.follow
+        ? 'Hi, Riley here for your simulated follow-up. ' + callbackLine(home.board)
+        : scenario.greeting;
 
     // RTM identities span channels under one App ID. Browser UIDs are below 10,000,000.
     let agentUid: string;
@@ -70,9 +93,9 @@ export async function POST(request: NextRequest) {
     // Omit vendor API keys for supported models — AgentKit infers reseller presets on start (see Agora Console / billing).
     const agent = new Agent({
       client,
-      instructions: getScenarioPrompt(scenario.id),
-      greeting: scenario.greeting,
-      failureMessage: 'Please wait a moment.',
+      instructions: getScenarioPrompt(scenario.id, new Date(), initialSearch, home?.follow),
+      greeting,
+      failureMessage: 'I couldn’t check that. Could you try again?',
       maxHistory: 50,
       // VAD controls how the agent detects the start and end of a user's turn.
       turnDetection: {
@@ -94,8 +117,7 @@ export async function POST(request: NextRequest) {
         },
       },
       // RTM is required for transcript events in the browser client.
-      // This first version never enables business tools.
-      advancedFeatures: { enable_rtm: true, enable_tools: false },
+      advancedFeatures: { enable_rtm: true, enable_tools: scenarioTools.length > 0 },
       // Required for browser RTM events:
       // - data_channel: 'rtm' enables RTM delivery path for state/metrics/errors
       // - enable_error_message emits AGENT_ERROR payloads
@@ -123,13 +145,14 @@ export async function POST(request: NextRequest) {
       .withLlm(
         new OpenAI({
           model: RUNTIME_PROFILE.reasoning.model,
-          greetingMessage: scenario.greeting,
-          failureMessage: 'Please wait a moment.',
+          greetingMessage: greeting,
+          failureMessage: 'I couldn’t check that. Could you try again?',
           maxHistory: 15,
           tools: scenarioTools.length > 0 ? scenarioTools : undefined,
           params: {
             max_tokens: 1024,
-            temperature: 0.7,
+            temperature: 0.2,
+            ...(scenarioTools.length ? { parallel_tool_calls: false } : {}),
             top_p: 0.95,
           },
         }),
@@ -138,11 +161,11 @@ export async function POST(request: NextRequest) {
         //   apiKey: requireEnv('NEXT_LLM_API_KEY'),
         //   url: requireEnv('NEXT_LLM_URL'),
         //   model: 'gpt-4o-mini',
-        //   greetingMessage: scenario.greeting,
-        //   failureMessage: 'Please wait a moment.',
+        //   greetingMessage: greeting,
+        //   failureMessage: 'I couldn’t check that. Could you try again?',
         //   maxHistory: 15,
         //   maxTokens: 1024,
-        //   temperature: 0.7,
+        //   temperature: 0.25,
         //   topP: 0.95,
         // }),
       )
@@ -180,6 +203,8 @@ export async function POST(request: NextRequest) {
       state: 'RUNNING',
     } as AgentResponse);
   } catch (error) {
+    if (error instanceof StoreUnavailable)
+      return NextResponse.json({ error: error.message }, { status: 503 });
     console.error('Error starting conversation:', error);
     return NextResponse.json(
       {

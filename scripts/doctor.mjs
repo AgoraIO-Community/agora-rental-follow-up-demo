@@ -23,15 +23,11 @@ if (!fs.existsSync(envExamplePath)) {
   fail('Missing env.local.example. Restore the tracked template before continuing.');
 }
 
-if (!fs.existsSync(envPath)) {
-  fail('Missing .env.local. Copy env.local.example to .env.local before running the app.');
-}
-
-const envContents = fs.readFileSync(envPath, 'utf8');
+const envContents = fs.existsSync(envPath) ? fs.readFileSync(envPath, 'utf8') : '';
 for (const key of ['NEXT_PUBLIC_AGORA_APP_ID', 'NEXT_AGORA_APP_CERTIFICATE']) {
   const matcher = new RegExp(`^${key}=.+$`, 'm');
-  if (!matcher.test(envContents)) {
-    fail(`.env.local is missing a value for ${key}`);
+  if (!process.env[key]?.trim() && !matcher.test(envContents)) {
+    fail(`Set an environment variable or .env.local value for ${key}`);
   }
 }
 

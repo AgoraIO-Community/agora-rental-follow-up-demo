@@ -9,38 +9,10 @@ import {
 } from './ui/dialog';
 
 const questions = [
-  {
-    "question": "How long does a session last?",
-    "answer": "Each session ends automatically after 10 minutes; choose Start again to continue."
-  },
-  {
-    "question": "How do I start a conversation?",
-    "answer": "Choose Start rental inquiry and allow microphone access when asked. Speak in English and describe what you need. You can mute or end the conversation with the voice controls."
-  },
-  {
-    "question": "What should I say?",
-    "answer": "I am looking for a two-bedroom rental in Austin under USD 2,000 per month. Can we discuss a viewing?"
-  },
-  {
-    "question": "Which rentals are included?",
-    "answer": "Three fictional Austin examples: a Riverside one-bedroom at USD 1,600 per month, a Riverside two-bedroom at USD 1,950, and a North Loop two-bedroom at USD 2,200. Deposits, fees, lease terms and actual move-in availability are unconfigured."
-  },
-  {
-    "question": "Can I schedule a viewing?",
-    "answer": "You can confirm a simulated viewing at a generated future slot on Tuesday, Thursday or Saturday at 2 PM Austin time, within the next two weeks. No actual appointment, lead, calendar entry or callback is created."
-  },
-  {
-    "question": "Can it follow up with me later?",
-    "answer": "No. This browser role-play starts when you choose Start rental inquiry. It does not dial phone numbers, retrieve a previous inquiry or save contact details. Ask for a verbal recap to use with a real agency."
-  },
-  {
-    "question": "Can I change what I said?",
-    "answer": "Yes. Correct a detail, ask for clarification or request a verbal recap. This demo keeps details only within the current conversation."
-  },
-  {
-    "question": "What if my microphone does not work?",
-    "answer": "Check microphone permission, your selected input device and mute status, then try Start rental inquiry again."
-  }
+  {question:'What should I ask?',answer:'Try “Show me three-bedroom homes under $1,500,000 in the South Bay.” Compare two, save one and ask for a tour.'},
+  {question:'How do callbacks work?',answer:'End a voice call or save a search, choose Follow-up and start the next browser call. Your latest completed search, saved homes and simulated tours stay on this device for up to seven days. Reset clears them. No phone is dialed.'},
+  {question:'Are the homes and tours real?',answer:'The default homes and images are fictional. A developer can configure Repliers sample data. Tours use two simulated calendars in the property’s local time. No external reservations are made.'},
+  {question:'Do I need a microphone?',answer:'Only for voice. Each call runs for up to ten minutes. The property cards work independently.'},
 ];
 
 export function ScenarioFaq() {

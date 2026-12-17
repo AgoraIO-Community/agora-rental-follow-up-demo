@@ -1,8 +1,8 @@
 'use client';
 
 // Adapted from shczhen/agent-ui ui/agent/voice-dock.tsx (revision 87f2dd6).
-import type { MouseEventHandler, ReactNode } from 'react';
-import { MessageSquareText, Mic, MicOff, PhoneOff } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { MessageSquareText, Mic, MicOff, Phone } from 'lucide-react';
 import { Button, Surface, cn } from '@/ui';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import type { VoiceState } from '@/components/status';
@@ -27,8 +27,12 @@ export interface VoiceDockProps {
   micPending?: boolean;
   onToggleVoice: () => void;
   onEnd: () => void;
-  onBuild: MouseEventHandler<HTMLButtonElement>;
   className?: string;
+}
+
+// Production analytics identifies the Build action by its call phase.
+export function InCallBuildButton({ onBuild }: { onBuild: React.MouseEventHandler<HTMLButtonElement> }) {
+  return <Button variant="quiet" onClick={onBuild}>Build Now</Button>;
 }
 
 export function VoiceDock({
@@ -42,7 +46,6 @@ export function VoiceDock({
   micPending = false,
   onToggleVoice,
   onEnd,
-  onBuild,
   className,
 }: VoiceDockProps) {
   const micEnabled = microphoneState === 'on';
@@ -58,7 +61,9 @@ export function VoiceDock({
       data-voice-state={state}
       aria-label="Voice session controls"
     >
-      <span className="ui-sr-only" role="status">{ending ? 'Ending session' : MICROPHONE_COPY[microphoneState]}</span>
+      <span className="ui-sr-only" role="status">
+        {ending ? 'Ending session' : MICROPHONE_COPY[microphoneState]}
+      </span>
       <div className="ui-voice-dock-actions demo-voice-dock-call">
         {devices}
         <Tooltip>
@@ -79,8 +84,15 @@ export function VoiceDock({
         </Tooltip>
         <Tooltip>
           <TooltipTrigger asChild>
-            <Button icon variant="secondary" disabled={ending || state === 'ended'} aria-label="End voice session" onClick={onEnd}>
-              <PhoneOff aria-hidden="true" />
+            <Button
+              className="hm-end"
+              variant="secondary"
+              disabled={ending || state === 'ended'}
+              aria-label="End voice session"
+              onClick={onEnd}
+            >
+              <Phone aria-hidden="true" />
+              <span className="hm-end-label">End call</span>
             </Button>
           </TooltipTrigger>
           <TooltipContent>End session</TooltipContent>
@@ -100,7 +112,6 @@ export function VoiceDock({
           </TooltipTrigger>
           <TooltipContent>{transcriptLabel}</TooltipContent>
         </Tooltip>
-        <Button variant="primary" onClick={onBuild}>Build Now</Button>
       </div>
     </Surface>
   );
