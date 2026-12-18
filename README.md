@@ -8,6 +8,8 @@ After removing your last favorite or cancelling your last tour, use **Save for f
 
 ## Run locally
 
+From a parent directory, sign in with the Agora CLI and run `agora init my-app --recipe agora-rental-follow-up-demo`, then `cd my-app`. Use `--project <project-id>` to select an existing project. Keep the generated `.env.local` and complete the configuration below.
+
 Use Node 24 and pnpm 9.15.9. Run `pnpm install --frozen-lockfile`, copy `env.local.example` to `.env.local` if absent, then run `pnpm dev`. Visit http://localhost:3000. The 18 fictional homes with generated images and the tour calendar work without a microphone or API key.
 
 For voice set NEXT_PUBLIC_AGORA_APP_ID and NEXT_AGORA_APP_CERTIFICATE on an Agora project with Conversational AI and RTM. Set AGENT_TOOL_SERVER_URL to the same server’s public HTTPS origin, for example from `ngrok http 3000`, then restart. Without the URL Riley offers general guidance only. Set server-only REPLIERS_API_KEY for optional sample searches in the supported cities. Sample coverage may vary. Keep the certificate and key private.
@@ -23,3 +25,7 @@ Run `pnpm build` and `pnpm start`. A single local process can use memory. For Ve
 Run `pnpm verify` with credentials configured. The browser stores a signed, readable snapshot for up to seven days. Without a stable certificate a server restart invalidates it. Use only sample data. No real bookings, phone calls or CRM writes occur.
 
 [Recipe and callback CSV](RECIPE.md) · [Architecture](ARCHITECTURE.md) · [MIT License](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
+
+## Embedded preview
+
+Serve the parent page and demo over HTTPS. Delegate microphone access with `allow="microphone"` on the iframe and permit the demo origin in the parent Permissions Policy. Allow a user gesture before voice starts. End voice before closing the preview. Navigation also requests a best-effort agent stop. If microphone access is blocked, open the demo in a new tab. Browser storage may be partitioned by the embedding site.

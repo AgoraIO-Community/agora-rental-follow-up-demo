@@ -2,7 +2,7 @@
 
 ## 1. Overview
 
-Riley helps a prospective buyer find sample homes in the Bay Area and NY/NJ, compare listings and schedule a simulated tour. A second browser call picks up from the last completed search. No database, phone number or paid property service is required for the sample catalog.
+Riley helps a prospective buyer find sample homes in the Bay Area and NY/NJ, compare listings and schedule a simulated tour. A second browser call picks up from the last completed search. One local Node process can serve the sample catalog without a database, phone number or paid property service. Configure shared Redis for Vercel.
 
 ## 2. Try the Demo
 
@@ -17,6 +17,8 @@ Use a region, a city or a comma-separated list. Try “Santa Clara or San José�
 Next.js serves the UI and tools. Agora handles browser audio, speech recognition, the model and speech synthesis. The model calls HTTP tools directly. The server returns structured results to the model and sends an RTM refresh signal to the page. The page fetches authoritative state. Clicks call the same handlers. Riley reads the latest board before acting on “this one.”
 
 ## 4. Prerequisites & Configuration
+
+From a parent directory, sign in with the Agora CLI and run `agora init my-app --recipe agora-rental-follow-up-demo`, then `cd my-app`. Use `--project <project-id>` to select an existing project. Keep the generated `.env.local` and complete the configuration below.
 
 Use Node 24 and pnpm 9.15.9. For voice, enable Conversational AI and RTM on an Agora project. Set NEXT_PUBLIC_AGORA_APP_ID and server-only NEXT_AGORA_APP_CERTIFICATE. Set AGENT_TOOL_SERVER_URL to the public HTTPS origin of the same server. For local testing, run `ngrok http 3000` and paste its HTTPS origin without a path. Restart after configuration changes. Without this origin voice offers general guidance only.
 
