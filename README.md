@@ -12,6 +12,8 @@ From a parent directory, sign in with the Agora CLI and run `agora init my-app -
 
 Use Node 24 and pnpm 9.15.9. Run `pnpm install --frozen-lockfile`, copy `env.local.example` to `.env.local` if absent, then run `pnpm dev`. Visit http://localhost:3000. The 18 fictional homes with generated images and the tour calendar work without a microphone or API key.
 
+The first local install records its start time in `.agora-demo-install-time`. pnpm writes it before dependency resolution. With `npm install`, the install script reads the npm process start time when available. Reinstalling preserves the original value.
+
 For voice set NEXT_PUBLIC_AGORA_APP_ID and NEXT_AGORA_APP_CERTIFICATE on an Agora project with Conversational AI and RTM. Set AGENT_TOOL_SERVER_URL to the same server’s public HTTPS origin, for example from `ngrok http 3000`, then restart. Without the URL Riley offers general guidance only. Set server-only REPLIERS_API_KEY for optional sample searches in the supported cities. Sample coverage may vary. Keep the certificate and key private.
 
 ## What to try
