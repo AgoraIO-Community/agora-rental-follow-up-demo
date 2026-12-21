@@ -18,7 +18,7 @@ import { dollars, type Board } from '@/lib/homes';
 
 // Production analytics identifies the Build action by its call phase.
 export function PreCallBuildButton({ onBuild }: { onBuild: React.MouseEventHandler<HTMLButtonElement> }) {
-  return <Button variant="quiet" onClick={onBuild}>Build Now</Button>;
+  return <Button variant="quiet" data-recipe-build="" onClick={onBuild}>Build Now</Button>;
 }
 
 export function QuickstartPreCallCard({

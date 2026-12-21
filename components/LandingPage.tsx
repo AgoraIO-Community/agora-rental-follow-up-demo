@@ -368,7 +368,7 @@ export default function LandingPage() {
   }, [showConversation, agoraData, handleEndConversation]);
 
   const CallBuildButton = showConversation ? InCallBuildButton : PreCallBuildButton;
-  const postCallBuild = <Button onClick={openBuild}>Build Now</Button>;
+  const postCallBuild = <Button data-recipe-build="" onClick={openBuild}>Build Now</Button>;
 
   return (
     <div className="demo-shell rental">
