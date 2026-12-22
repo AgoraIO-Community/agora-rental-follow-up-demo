@@ -24,10 +24,10 @@ async function main() {
   const { homeRedis } = await import('../lib/home-redis');
   let token = '';
   globalThis.fetch = async (input, init) => {
-    if (String(input).endsWith('/join')) {
-      const tools = JSON.parse(String(init?.body)).properties.llm.tools;
+    if (String(input instanceof Request ? input.url : input).endsWith('/sessions/ephemeral')) {
+      const tools = JSON.parse(String(init?.body)).agent.pipeline.llm.tools;
       token = tools[0].server.headers.Authorization;
-      return Response.json({ agent_id: 'test-agent', state: 'RUNNING' });
+      return Response.json({ agent_session_id: 'test-agent', status: 'running' }, { status: 201 });
     }
     assert.match(String(input), /\/rtm\/v2\/publish\//);
     return Response.json({ errorCode: 200 });

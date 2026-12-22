@@ -2,6 +2,8 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
 
+> This demo uses Agora Conversational AI v3 (`agora-agents` 3.x, Platform API `https://agents.api.agora.io`). The v2 implementation is kept on the [`v2` branch](https://github.com/AgoraIO-Community/agora-rental-follow-up-demo/tree/v2).
+
 Search sample homes across the Bay Area and NY/NJ by voice or click. Compare homes, save favorites and schedule a simulated tour from two calendars. End the call or select **Save for follow-up**. Choose **Follow-up** to resume in this browser. If the last search had no matches, Riley asks what to change. A completed follow-up replaces the saved search. Reset clears it.
 
 After removing your last favorite or cancelling your last tour, use **Save for follow-up** to update the saved copy. A new call requires at least eleven minutes left on the seven-day snapshot.

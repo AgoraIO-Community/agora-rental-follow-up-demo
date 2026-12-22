@@ -2,6 +2,8 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
 
+> このデモは Agora Conversational AI v3（`agora-agents` 3.x、Platform API `https://agents.api.agora.io`）を使用します。v2 版は [`v2` ブランチ](https://github.com/AgoraIO-Community/agora-rental-follow-up-demo/tree/v2)にあります。
+
 英語の音声またはクリックでサンフランシスコ湾岸とニューヨーク・ニュージャージーの販売物件を比較し、お気に入りや模擬内見を登録します。通話終了または Save for follow-up の後に Follow-up を選びます。3寝室、20万ドル以下で該当なしの場合は予算を150万ドルに変更して再検索してください。次の通話終了時に保存内容が更新されます。Reset で消去できます。
 
 Node 24、pnpm 9.15.9 で `pnpm install --frozen-lockfile` を実行し、未作成なら env.local.example を .env.local にコピーして `pnpm dev` を実行します。http://localhost:3000 で架空の18物件、生成画像と模擬カレンダーを利用できます。音声以外はキー不要です。
