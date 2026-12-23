@@ -449,6 +449,7 @@ export default function LandingPage() {
               isLoading={isLoading}
               error={error}
               onStart={handleStartConversation}
+              onRequestUseCase={() => setFeedbackPlacement('pre_call')}
             />
           ) : agoraData && rtmClient ? (
             <Suspense fallback={<LoadingSkeleton />}>

@@ -756,6 +756,12 @@
   color: var(--hint);
   font-size: 12px;
 }
+.rental .hm-welcome > .demo-use-case-request {
+  display: none;
+}
+html[data-recipe-embed] .rental .hm-welcome > .demo-use-case-request {
+  display: block;
+}
 .hm-welcome [role='alert'] {
   margin-top: 12px;
   text-align: left;
