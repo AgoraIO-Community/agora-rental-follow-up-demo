@@ -13,12 +13,13 @@ import {
 } from 'lucide-react';
 import { Button } from '@/ui';
 import { Alert, AlertDescription } from './ui/alert';
+import { UseCaseRequestLink } from './DemoFeedback';
 import type { ScenarioPresentation } from '@/lib/presentation';
 import { dollars, type Board } from '@/lib/homes';
 
 // Production analytics identifies the Build action by its call phase.
 export function PreCallBuildButton({ onBuild }: { onBuild: React.MouseEventHandler<HTMLButtonElement> }) {
-  return <Button variant="quiet" onClick={onBuild}>Build Now</Button>;
+  return <Button variant="quiet" data-recipe-build="" onClick={onBuild}>Build Now</Button>;
 }
 
 export function QuickstartPreCallCard({
@@ -30,6 +31,7 @@ export function QuickstartPreCallCard({
   disabled,
   error,
   onStart,
+  onRequestUseCase,
 }: {
   scenario: ScenarioPresentation;
   board?: Board;
@@ -39,6 +41,7 @@ export function QuickstartPreCallCard({
   disabled?: boolean;
   error: string | null;
   onStart: () => void;
+  onRequestUseCase: () => void;
 }) {
   const adviceOnly = Boolean(board) && !tools;
   const empty = follow && board?.searched && !board.results.length && !board.visits.length;
@@ -93,6 +96,7 @@ export function QuickstartPreCallCard({
         </Alert>
       )}
       <small>Microphone required · 10-minute demo</small>
+      <UseCaseRequestLink onOpen={onRequestUseCase} />
       {adviceOnly ? (
         <div className="hm-tips">
           <h3>Try asking</h3>

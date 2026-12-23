@@ -104,6 +104,28 @@ export default function LandingPage() {
   const [sessionTimeRemaining, setSessionTimeRemaining] = useState(SESSION_LIMIT_MS / 1000);
   const stopInFlight = useRef(false);
 
+  // Closing an embedded preview can bypass the normal End button.
+  useEffect(() => {
+    const agentId = agoraData?.agentId;
+    if (!agentId) return;
+    const leave = () => {
+      if (stopInFlight.current) return;
+      const body = JSON.stringify({ agent_id: agentId });
+      if (!navigator.sendBeacon?.('/api/stop-conversation', body)) {
+        void fetch('/api/stop-conversation', { method: 'POST', body, keepalive: true }).catch(() => {});
+      }
+    };
+    const restore = (event: PageTransitionEvent) => {
+      if (event.persisted) window.location.reload();
+    };
+    window.addEventListener('pagehide', leave);
+    window.addEventListener('pageshow', restore);
+    return () => {
+      window.removeEventListener('pagehide', leave);
+      window.removeEventListener('pageshow', restore);
+    };
+  }, [agoraData?.agentId]);
+
   const homes = useHomes(rtmClient, agoraData?.channel, inspection.messages);
   const { finish, board } = homes;
   const lastReply = inspection.messages.findLast((message) => message.role === 'agent');
@@ -277,6 +299,7 @@ export default function LandingPage() {
       if (agoraData?.agentId) {
         const response = await fetch('/api/stop-conversation', {
           method: 'POST',
+          keepalive: true,
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ agent_id: agoraData.agentId }),
         });
@@ -345,7 +368,7 @@ export default function LandingPage() {
   }, [showConversation, agoraData, handleEndConversation]);
 
   const CallBuildButton = showConversation ? InCallBuildButton : PreCallBuildButton;
-  const postCallBuild = <Button onClick={openBuild}>Build Now</Button>;
+  const postCallBuild = <Button data-recipe-build="" onClick={openBuild}>Build Now</Button>;
 
   return (
     <div className="demo-shell rental">
@@ -426,6 +449,7 @@ export default function LandingPage() {
               isLoading={isLoading}
               error={error}
               onStart={handleStartConversation}
+              onRequestUseCase={() => setFeedbackPlacement('pre_call')}
             />
           ) : agoraData && rtmClient ? (
             <Suspense fallback={<LoadingSkeleton />}>

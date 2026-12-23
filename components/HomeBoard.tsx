@@ -72,7 +72,9 @@ export function useHomes(
   const saved = useRef('');
   const queue = useRef(Promise.resolve());
   const send = useCallback((action: string, data: Record<string, unknown> = {}) => {
-    setPendingAction(action);
+    // Focusing an iframe fires between pointerdown and click. A background
+    // refresh must not disable the pressed button or replace a pending write.
+    if (action !== 'read') setPendingAction(action);
     const task = queue.current
       .then(async () => {
         const fail = (message: string, retryAfterMs?: number) => {
