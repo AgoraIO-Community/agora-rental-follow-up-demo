@@ -1,4 +1,4 @@
-import { start } from '../lib/home-session';
+import { run, snapshot, start } from '../lib/home-session';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import {
@@ -168,6 +168,24 @@ async function main() {
     assert.match(String(actual.instructions), /FindHomes/);
     assert.match(String(actual.instructions), /"revision":0/);
     assert.doesNotMatch(String(actual.instructions), /214 Linden Row|"results":/);
+
+    const source = start();
+    await run(source.session, { action: 'save', id: 'h1', revision: source.session.board.revision });
+    const follow = start(snapshot(source.session));
+    const isolated = start();
+    assert.equal(follow.session.board.saved.length, 1);
+    assert.equal(isolated.session.board.saved.length, 0);
+    const followResponse = await POST(
+      new NextRequest('http://localhost/api/invite-agent', {
+        method: 'POST',
+        body: JSON.stringify({ homeKey: follow.key, requester_id: 'voice-user', channel_name: 'follow-up' }),
+      })
+    );
+    assert.equal(followResponse.status, 200);
+    const followAgent = captured as unknown as Agent;
+    assert.match(String(followAgent.greeting), /You saved 1 home/);
+    assert.match(String(followAgent.instructions), /"saved":\[\{"listingId":"h1","address":"214 Linden Row"\}\]/);
+
     const expiring = start();
     expiring.session.expires = Date.now() + 10 * 60000;
     const rejected = await POST(
@@ -182,7 +200,7 @@ async function main() {
     );
     assert.equal(rejected.status, 410);
     assert.equal(expiring.session.voice, undefined);
-    assert.equal(starts, 4);
+    assert.equal(starts, 5);
   } finally {
     Agent.prototype.createSession = originalCreate;
     if (originalOrigin === undefined) delete process.env.TOP_TEN_SCENARIO_TOOL_BASE_URL;
