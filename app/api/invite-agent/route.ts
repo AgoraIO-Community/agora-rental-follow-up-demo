@@ -63,6 +63,7 @@ export async function POST(request: NextRequest) {
       revision: home.board.revision,
       filters: home.board.filters,
       searched: home.board.searched,
+      saved: home.board.saved.map(({ id, address }) => ({ listingId: id, address })),
       visits: home.board.visits.map(({ id, home, slot }) => ({
         receipt: id,
         listingId: home.id,
