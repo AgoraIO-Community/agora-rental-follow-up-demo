@@ -692,6 +692,39 @@
   min-width: 0;
   background: #181b21;
 }
+
+/* Keep the listings and Riley workspace in separate desktop scroll containers. */
+@media (min-width: 1121px) {
+  .hm-stage {
+    box-sizing: border-box;
+    height: calc(100dvh - 78px);
+    max-height: calc(100dvh - 78px);
+    min-height: 0;
+    overflow: hidden;
+    align-items: stretch;
+  }
+
+  html[data-recipe-embed] .hm-stage {
+    height: 100dvh;
+    max-height: 100dvh;
+  }
+
+  .hm-stage > .hm,
+  .hm-stage > .hm-riley {
+    min-height: 0;
+    height: 100%;
+    max-height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+  }
+
+  .hm-stage > .hm-riley {
+    position: static;
+    align-self: stretch;
+  }
+}
+
 .hm-sky {
   height: 220px;
   background: linear-gradient(#151e3000 80%, #181b21),
