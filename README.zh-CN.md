@@ -2,6 +2,8 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
 
+> 本演示使用 Agora Conversational AI v3（`agora-agents` 3.x，Platform API `https://agents.api.agora.io`）。v2 版本保留在 [`v2` 分支](https://github.com/AgoraIO-Community/agora-rental-follow-up-demo/tree/v2)。
+
 通过英语语音或点击比较旧金山湾区和纽约、新泽西在售示例房源，收藏房屋并模拟预约看房。结束通话或选择 Save for follow-up 后，选择 Follow-up 继续。试试三卧室、预算20万美元的搜索。如果没有结果，在下一次通话中将预算提高到150万美元。结束跟进后自动更新记录。Reset 可清除记录。
 
 使用 Node 24 和 pnpm 9.15.9。执行 `pnpm install --frozen-lockfile`，如果 .env.local 不存在则从 env.local.example 复制，再执行 `pnpm dev`。打开 http://localhost:3000 即可免密钥使用18套虚构房源、生成图片和模拟日历。

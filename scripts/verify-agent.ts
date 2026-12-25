@@ -124,8 +124,6 @@ async function main() {
       );
       assert.equal(result.agent_id, 'conversation-only-agent');
       const actual = captured as unknown as Agent;
-      assert.equal(actual.advancedFeatures?.enable_rtm, true);
-      assert.equal(actual.advancedFeatures?.enable_tools, false);
       assert.deepEqual(actual.llm?.tools ?? [], []);
       assert.deepEqual((sessionOptions as { remoteUids: string[] }).remoteUids, ['voice-user']);
       assert.equal(actual.instructions, getScenarioPrompt(config.id));
@@ -143,7 +141,7 @@ async function main() {
     );
     assert.equal(offlineResponse.status, 200);
     const advice = captured as unknown as Agent;
-    assert.equal(advice.advancedFeatures?.enable_tools, false);
+    assert.deepEqual(advice.llm?.tools ?? [], []);
     assert.doesNotMatch(String(advice.instructions), /FindHomes|ReadBoard/);
     assert.match(String(advice.greeting), /general tips/i);
 
@@ -157,7 +155,6 @@ async function main() {
     );
     assert.equal(response.status, 200);
     const actual = captured as unknown as Agent;
-    assert.equal(actual.advancedFeatures?.enable_tools, true);
     const tools = actual.llm?.tools ?? [];
     const parameters = (name: string) =>
       tools.find((tool) => tool.function.name === name)?.function.parameters;
