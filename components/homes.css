@@ -1114,21 +1114,6 @@ html.agent-ui-root .rental .hm-riley .demo-voice-dock-call .hm-end {
     margin-top: 22px;
     max-height: none;
   }
-  /* A fixed dock would sit below all the listings in a full-height iframe. */
-  .rental[data-recipe-fit] .hm-stage {
-    display: flex;
-    flex-direction: column;
-    gap: 0;
-    padding-block: 16px;
-  }
-  .rental[data-recipe-fit] .hm-riley {
-    order: -1;
-    position: relative;
-    inset: auto;
-    width: 100%;
-    margin: 0 auto;
-    max-height: none;
-  }
   .hm-riley[data-live='true'] .hm-agent p {
     display: none;
   }
