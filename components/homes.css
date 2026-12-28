@@ -792,9 +792,6 @@
 .rental .hm-welcome > .demo-use-case-request {
   display: none;
 }
-html[data-recipe-embed] .rental .hm-welcome > .demo-use-case-request {
-  display: block;
-}
 .hm-welcome [role='alert'] {
   margin-top: 12px;
   text-align: left;
@@ -1115,6 +1112,21 @@ html.agent-ui-root .rental .hm-riley .demo-voice-dock-call .hm-end {
     position: relative;
     inset: auto;
     margin-top: 22px;
+    max-height: none;
+  }
+  /* A fixed dock would sit below all the listings in a full-height iframe. */
+  .rental[data-recipe-fit] .hm-stage {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    padding-block: 16px;
+  }
+  .rental[data-recipe-fit] .hm-riley {
+    order: -1;
+    position: relative;
+    inset: auto;
+    width: 100%;
+    margin: 0 auto;
     max-height: none;
   }
   .hm-riley[data-live='true'] .hm-agent p {

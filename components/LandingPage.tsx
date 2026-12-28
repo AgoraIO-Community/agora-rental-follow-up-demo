@@ -1,5 +1,6 @@
 'use client';
 
+import { observeRecipePreview } from '@/lib/recipe-embed';
 import { useState, useRef, Suspense, useEffect, useCallback } from 'react';
 import { useHomes, HomeBoard } from './HomeBoard';
 import { callWindowMs } from '@/lib/homes';
@@ -371,7 +372,7 @@ export default function LandingPage() {
   const postCallBuild = <Button data-recipe-build="" onClick={openBuild}>Build Now</Button>;
 
   return (
-    <div className="demo-shell rental">
+    <div ref={showConversation ? undefined : observeRecipePreview} className="demo-shell rental">
       <Dialog>
         <ScenarioIdentity
           scenario={scenario}
