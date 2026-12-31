@@ -1,7 +1,7 @@
 import { citiesFor, parseArea, zoneFor } from './markets';
 import { randomInt, randomUUID, createHmac, timingSafeEqual } from 'node:crypto';
 import type { Board, Home } from './homes';
-import { initialFilters } from './homes';
+import { dollars, initialFilters } from './homes';
 import { homes, openings } from './scenario-knowledge';
 import { searchRepliers } from './repliers';
 import type { ViewingSignal } from './viewing-confirmation';
@@ -167,6 +167,22 @@ export function recordViewingTurn(
   }
   return true;
 }
+// Voice suggestions are separate from cards, slot IDs and the consent recap.
+function spokenSelection(b: Board) {
+  const [first, second] = b.focus;
+  if (!first || b.pendingViewing) return;
+  if (b.panel === 'times') {
+    const offers = b.slots.slice(0, 2).map((slot) => slot.label.replace(' · ', ' from '));
+    if (!offers.length) return 'There are no openings on the current calendar.';
+    if (offers.length === 1) return `Does ${offers[0]} work for you?`;
+    return `Would you prefer ${offers.join(' or ')}?`;
+  }
+  if (b.panel === 'detail')
+    return `${first.address} in ${first.area} is listed for ${dollars(first.price)}.`;
+  if (b.panel === 'compare' && second)
+    return `${first.address} is listed for ${dollars(first.price)} and ${second.address} for ${dollars(second.price)}.`;
+}
+
 export function context(b: Board) {
   const compact = ({ id, address, area, price, beds, baths, sqft, feature }: Home) => ({
     id,
@@ -183,6 +199,7 @@ export function context(b: Board) {
   return {
     revision: b.revision,
     searched: b.searched,
+    spokenSummary: spokenSelection(b),
     filters: b.filters,
     panel: b.panel,
     suggestions: b.suggestions,
@@ -203,7 +220,11 @@ export function context(b: Board) {
   };
 }
 export function searchSummary(b: Board) {
+  const count = b.results.length;
   return {
+    spokenSummary: count
+      ? `I found ${count} matching ${count === 1 ? 'home' : 'homes'} starting at ${dollars(Math.min(...b.results.map((h) => h.price)))}.`
+      : 'I found no matches with these filters.',
     revision: b.revision,
     filters: b.filters,
     matchesByCity: Object.fromEntries(
@@ -215,14 +236,14 @@ export function searchSummary(b: Board) {
     displayed: b.results.map(({ id, area, price }) => ({ id, area, price })),
     suggestions: b.suggestions,
     next: b.results.length
-      ? 'Cards already show details. In one short sentence report the count and minimum price. Only discuss searched cities.'
+      ? 'Use spokenSummary. Leave the list on screen. Only discuss searched cities.'
       : 'Offer ONE suggested change and ask permission. Do not retry the same query.',
   };
 }
 export function callbackLine(b: Board) {
   if (b.visits.length)
     return (
-      'You have a simulated tour for ' + b.visits[0].slot.label + '. Would you like to review it?'
+      'You have a simulated tour for ' + b.visits[0].slot.label.replace(' · ', ' from ') + '. Would you like to review it?'
     );
   if (b.searched && !b.results.length)
     return (

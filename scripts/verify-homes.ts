@@ -1,3 +1,5 @@
+import { homes } from '../lib/scenario-knowledge';
+import { dollars } from '../lib/homes';
 import { cities, parseArea } from '../lib/markets';
 import assert from 'node:assert/strict';
 import {
@@ -157,6 +159,7 @@ async function verifySelections() {
   await act('selectTime', { id: 'h1', slot: second.id });
   await act('save', { id: 'h1' });
   assert.equal(context(b).pendingViewing?.slot.id, second.id);
+  assert.equal(context(b).spokenSummary, undefined);
   assert.equal(start(snapshot(session)).session.board.pendingViewing, undefined);
   assert.equal(b.visits.length, 0);
   const old = { id: 'h1', slot: first.id, confirmed: true };
@@ -250,9 +253,16 @@ async function verify() {
   await verifyVoiceDrafts();
   await verifySelections();
   await verifyTimeBoundaries();
+  assert.equal(homes.length, 18);
+  assert.equal(new Set(homes.map((h) => h.id)).size, 18);
+  assert.equal(new Set(homes.map((h) => h.address)).size, 18);
   const test = start().session;
   const find = (area: string, beds = 0, maxPrice = 0) =>
     run(test, { action: 'search', area, beds, maxPrice, revision: test.board.revision });
+  for (const [market, count] of [['Bay Area', 12], ['New York City', 3], ['New Jersey', 3]] as const) {
+    await find(market);
+    assert.equal(test.board.results.length, count);
+  }
   for (const city of cities) {
     await find(city);
     assert.ok(test.board.results.length && test.board.results.every((h) => h.area === city));
@@ -263,15 +273,23 @@ async function verify() {
   await find('San Jose or Santa Clara', 3, 1500000);
   assert.equal(test.board.results.length, 2);
   assert.deepEqual(searchSummary(test.board).matchesByCity, { 'San Jose': 1, 'Santa Clara': 1 });
+  const cheapest = Math.min(...test.board.results.map((h) => h.price));
+  assert.equal(searchSummary(test.board).spokenSummary, `I found 2 matching homes starting at ${dollars(cheapest)}.`);
   await find('Silicon Valley');
   assert.equal(new Set(test.board.results.map((h) => h.area)).size, 4);
   await find('Palo Alto', 3, 1500000);
   assert.equal(test.board.results.length, 0);
+  assert.match(searchSummary(test.board).spokenSummary, /no matches/);
   assert.ok(test.board.suggestions?.some((f) => f.area === 'Bay Area'));
   await find('NY/NJ', 3, 1500000);
   assert.equal(test.board.results.length, 2);
   await run(test, { action: 'times', id: test.board.results[0].id, revision: test.board.revision });
   assert.ok(test.board.slots[0].label.endsWith(' ET'));
+  const offer = context(test.board).spokenSummary!;
+  assert.doesNotMatch(offer, /[*•·\n]|(?:^|[:\s])(?:-|\d+[.)])\s/);
+  assert.equal(offer.match(/ ET/g)?.length, Math.min(2, test.board.slots.length));
+  for (const slot of test.board.slots.slice(0, 2))
+    assert.ok(offer.includes(slot.label.replace(' · ', ' from ')));
   await assert.rejects(find('Dallas'), /coverage/);
   const initial = start();
   const search = { action: 'search', area: 'South Bay', beds: 3, maxPrice: 200000, revision: 0 };
@@ -290,7 +308,13 @@ async function verify() {
   );
   const act = (action: string, args: object = {}) =>
     run(next, { action, revision: b.revision, ...args });
+  await act('detail', { id: 'h1' });
+  assert.equal(context(b).spokenSummary, '214 Linden Row in Santa Clara is listed for $1,465,000.');
   await act('compare', { ids: 'h6,h1' });
+  for (const h of b.focus) {
+    assert.ok(context(b).spokenSummary?.includes(h.address));
+    assert.ok(context(b).spokenSummary?.includes(dollars(h.price)));
+  }
   assert.equal(b.focus[0].id, 'h6');
   await act('save', { id: 'h1' });
   await act('times', { id: 'h1' });
@@ -319,6 +343,8 @@ async function verify() {
   await act('cancel', { confirmed: true, receipt });
   await act('times', { id: 'h1' });
   assert.ok(b.slots.some((s) => s.id === slot));
+  const restored = resumed.session.board;
+  await run(resumed.session, { action: 'times', id: 'h1', revision: restored.revision });
   const token = bind(resumed.session, 'demo');
   const read = () =>
     POST(
@@ -328,7 +354,11 @@ async function verify() {
         body: '{"action":"read"}',
       }),
     );
-  assert.equal((await read()).status, 200);
+  const response = await read();
+  assert.equal(response.status, 200);
+  const { board: spokenBoard } = await response.json();
+  assert.match(spokenBoard.spokenSummary, / PT/);
+  assert.deepEqual(spokenBoard.slots, restored.slots);
   bind(resumed.session, 'other');
   assert.equal((await read()).status, 401);
   console.log('Search, saved follow-up, calendar state and tool authorization passed.');

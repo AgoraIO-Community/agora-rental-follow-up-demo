@@ -18,22 +18,25 @@ Next.js serves the UI and tools. Agora handles browser audio, speech recognition
 
 ## 4. Prerequisites & Configuration
 
-From a parent directory, sign in with the Agora CLI and run `agora init my-app --recipe agora-rental-follow-up-demo`, then `cd my-app`. Use `--project <project-id>` to select an existing project. Keep the generated `.env.local` and complete the configuration below.
+Sign in to Agora CLI before following the quick start. To reuse a specific project, append `--project <project-id>` to the init command. If no project exists, the CLI can create one. Keep the generated `.env.local`.
 
-Use Node 24 and pnpm 9.15.9. For voice, enable Conversational AI and RTM on an Agora project. Set NEXT_PUBLIC_AGORA_APP_ID and server-only NEXT_AGORA_APP_CERTIFICATE. Set AGENT_TOOL_SERVER_URL to the public HTTPS origin of the same server. For local testing, run `ngrok http 3000` and paste its HTTPS origin without a path. Restart after configuration changes. Without this origin voice offers general guidance only.
+Use Node 24 and pnpm 9.15.9. For voice, enable RTC, Signaling (RTM) and Conversational AI on an Agora project. Set NEXT_PUBLIC_AGORA_APP_ID and server-only NEXT_AGORA_APP_CERTIFICATE. Set AGENT_TOOL_SERVER_URL to the public HTTPS origin of the same server. For local testing, run `ngrok http 3000` and paste its HTTPS origin without a path. Restart after configuration changes. Without this origin voice offers general guidance only.
 
-Leave REPLIERS_API_KEY empty for 18 fictional homes. A [Repliers sample key](https://help.repliers.com/en/article/accessing-our-sample-data-for-prototyping-purposes-14ddh9z/) switches searches to sample sale listings in the requested cities. Coverage varies. A failed request preserves the previous results. These listings are for prototyping.
+Leave REPLIERS_API_KEY empty for the built-in catalog of 18 fictional homes for sale (12 Bay Area, 3 New York City and 3 New Jersey). A [Repliers sample key](https://help.repliers.com/en/article/accessing-our-sample-data-for-prototyping-purposes-14ddh9z/) switches searches to sample sale listings in the requested cities. Coverage varies. A failed request preserves the previous results. These listings are for prototyping.
 
 ## 5. Quick Start
 
 ```bash
+agora init my-app --recipe agora-rental-follow-up-demo
+cd my-app
 pnpm install --frozen-lockfile
-cp -n env.local.example .env.local
-# Fill the settings described above for voice.
-pnpm dev
+pnpm run doctor
+pnpm run dev
 ```
 
-Open http://localhost:3000. Search and tour simulation work with the included data even before voice setup.
+For a source checkout or npm-generated app, start with the install command in the app directory. If `.env.local` is absent, copy `env.local.example` and fill in both voice settings before doctor. Doctor checks Node 24, pnpm, the example file and the two settings in the environment or `.env.local`. It cannot verify credentials or callback reachability.
+
+For clicks alone, install dependencies and run `pnpm run dev`. Open http://localhost:3000. Search and tour simulation work with the included data even before voice setup.
 
 ## 6. How It Works
 

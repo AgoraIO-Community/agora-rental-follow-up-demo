@@ -66,13 +66,14 @@ function TranscriptScrollRestoration({
 export function renderAgentText(rawText: string, address?: string) {
   // Restore compacted list and field boundaries only for display, before address highlighting.
   const text = rawText
-    .replace(/\*\*/g, '')
-    .replace(/(^|:|\b[PE]T)[ \t]*[-*•][ \t]+/gm, '$1\n')
-    .replace(/:[ \t]*1[.)][ \t]+(?=.*\b[PE]T[ \t]*2[.)][ \t])/g, ':\n')
+    .replace(/(^|:|\b[PE]T|\s)[ \t]*[-•][ \t]+(?=\S)/gm, '$1\n')
+    .replace(/(^|\s)\*[ \t]+(?=\S)/gm, '$1\n')
+    .replace(/\*+/g, '')
+    .replace(/:[ \t]*1[.)][ \t]+(?=\d{1,2}:\d{2}|.*\b[PE]T[ \t]*2[.)][ \t])/g, ':\n')
     .replace(/(^|\b[PE]T)[ \t]*\d+[.)][ \t]+/gm, '$1\n')
-    .replace(/\*([^*\n]+)\*/g, '$1')
+    .replace(/[ \t]*\n+/g, '\n')
     .replace(/([A-Za-z]),(?=\d)/g, '$1, ')
-    .replace(/(\S)(?=(?:Address|Date|Time|Price|Bedrooms?|Bathrooms?|Square Feet|Features?):)/g, '$1\n')
+    .replace(/(\S)(?:-[ \t]+)?(?=(?:Address|Date|Time|Price|Bedrooms?|Bathrooms?|Square Feet|Features?):)/g, '$1\n')
     .replace(/\b([PE]T)(?=[A-Z][a-z])/g, '$1. ')
     .trim();
 

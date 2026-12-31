@@ -54,6 +54,9 @@ function verifyTranscript() {
       { id: '7', role: 'agent', text: 'Times:- **Fri** at 3 PM PT- **Sun** at 4 PM PT' },
       { id: '8', role: 'agent', text: '3 bedrooms,2 baths and 1,580 square feet.' },
       { id: '9', role: 'agent', text: 'Times:1. **10 AM PT**2. **3 PM PT**Which time?' },
+      { id: '11', role: 'agent', text: 'Bay City:- Price: $1,203,450- Bedrooms: 2\n- *Baths:* 1.5' },
+      { id: '12', role: 'agent', text: 'May 7th:1. 3:00 PM ET2. 3:30 PM ET', streaming: true },
+      { id: '13', role: 'agent', text: '1. **36-18 Rose Ave**\n2. *12 Oak Way*' },
       { id: '10', role: 'agent', text: 'Details:**Address:** Santa Clara**Date:** Dec 18**Time:** 10 AM' },
     ],
     'ended'
@@ -65,6 +68,9 @@ function verifyTranscript() {
     formatted.includes('Tours:\nFriday at 2:00 PM PT\nFriday at 2:30 PM PT. Would you like one?')
   );
   assert.ok(formatted.includes(facts));
+  assert.ok(formatted.includes('Bay City:\nPrice: $1,203,450\nBedrooms: 2\nBaths: 1.5'));
+  assert.ok(formatted.includes('May 7th:\n3:00 PM ET\n3:30 PM ET'));
+  assert.ok(formatted.includes('36-18 Rose Ave\n12 Oak Way'));
   assert.ok(formatted.includes('**Friday** at 2:30.'));
   assert.ok(formatted.includes('Times:\nFri at 3 PM PT\nSun at 4 PM PT'));
   assert.ok(formatted.includes('3 bedrooms, 2 baths and 1,580 square feet.'));
@@ -82,6 +88,8 @@ async function main() {
   assert.equal(getScenarioPresentation().id, config.id);
   assert.deepEqual(getScenarioTools(), []);
   assert.match(getScenarioPrompt(), /Tools are offline/);
+  assert.match(getScenarioPrompt(), /Speak plain text only/);
+  assert.match(getScenarioPrompt(undefined, new Date(), {}), /spokenSummary/);
   const landing = fs.readFileSync('components/LandingPage.tsx', 'utf8');
   assert.doesNotMatch(
     landing,

@@ -96,12 +96,12 @@ export function DeveloperGuide({
             <pre tabIndex={0}><code>{d.createCommand}</code></pre>
             <h3>2. Configure credentials</h3>
             <p>
-              Copy <code>env.local.example</code> to <code>.env.local</code> and
+              Copy <code>env.local.example</code> only if <code>.env.local</code> is missing and
               enter your Agora project credentials. Keep the App Certificate
               server-side.
             </p>
-            <CopyText text="cp env.local.example .env.local" label="Copy configuration command" />
-            <pre tabIndex={0}><code>cp env.local.example .env.local</code></pre>
+            <CopyText text="cp -n env.local.example .env.local" label="Copy configuration command" />
+            <pre tabIndex={0}><code>cp -n env.local.example .env.local</code></pre>
             <p>Set these values in <code>.env.local</code>:</p>
             <pre tabIndex={0}><code>{`NEXT_PUBLIC_AGORA_APP_ID=your_app_id
 NEXT_AGORA_APP_CERTIFICATE=your_app_certificate`}</code></pre>

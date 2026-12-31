@@ -4,6 +4,8 @@ LandingPage owns Agora RTC/RTM setup, renewal, teardown and the ten-minute deadl
 
 The server issues a random browser session key. Invite binds a rotating tool credential to that key and the RTM channel. The invite route registers the HTTP functions in lib/agent-tools.ts when AGENT_TOOL_SERVER_URL is configured. The model receives a compact snapshot built from validated server data. Tool responses continue the same model turn. RTM carries an invalidation without buyer or property data. A focus read also reconciles missed events.
 
+For searches, details, comparisons and tour options, the model receives a plain `spokenSummary` alongside structured data. Pending confirmations keep their separate recap and consent checks. The managed model sends its response directly to MiniMax. Assistant caption formatting happens after speech generation and does not rewrite consent evidence or the synthesis input.
+
 The homes route checks credentials and calls lib/home-session.ts. Mutations validate the revision. Async provider results must still match the revision on completion. Schedule changes run synchronously. Identical immediate retries have no additional effect. A simulated agent calendar is shared across properties within a session. No booking affects another visitor.
 
 End or Save for follow-up creates a signed, readable browser snapshot. Restoring creates a new working copy. The app certificate signs snapshots, with a process-local random fallback for credential-free exploration. Restarting without a stable secret invalidates those saves. Browser snapshots are demo data, replayable until expiry. Reset removes the local snapshot and discards the active working session.
